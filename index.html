@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Editor InputURL!A2</title>
+<title>Editor imputURL!A2</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; padding: 20px;
@@ -94,7 +94,7 @@
 </head>
 <body>
 <div class="container">
-  <h1>📊 Editor Sel <code>InputURL!A2</code></h1>
+  <h1>📊 Editor Sel <code>imputURL!A2</code></h1>
 
   <!-- ============ DIAGNOSA ============ -->
   <div class="card">
@@ -115,9 +115,9 @@
 
   <!-- ============ SEL A2 ============ -->
   <div class="card">
-    <h2>✏️ Sel A2 — Sheet InputURL</h2>
+    <h2>✏️ Sel A2 — Sheet imputURL</h2>
     <div class="a2-panel">
-      <label>Nilai Sel <span class="cell-badge">InputURL!A2</span></label>
+      <label>Nilai Sel <span class="cell-badge">imputURL!A2</span></label>
       <div class="a2-row">
         <input type="text" id="a2Input" placeholder="Ketik nilai untuk A2..." autocomplete="off" />
         <button class="green" id="btnSaveA2">💾 Simpan ke A2</button>
@@ -153,7 +153,7 @@
    KONFIGURASI API — bisa diubah lewat UI Diagnosa
 ============================================================ */
 const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyjE3Kl3FQN9IFobwrZJ6DpT32C_6RZr64TI8a79hAjfWNfOPuQ4E98zt6qeEUuw49_/exec';
-let API_URL = localStorage.getItem('inputurl_api_url') || DEFAULT_API_URL;
+let API_URL = localStorage.getItem('imputURL_api_url') || DEFAULT_API_URL;
 
 function refreshDiagUrl() {
   document.getElementById('diagUrl').textContent = API_URL;
@@ -167,7 +167,7 @@ document.getElementById('btnSaveApiUrl').onclick = () => {
     if (!confirm('URL tidak sesuai pola /exec. Tetap simpan?')) return;
   }
   API_URL = v;
-  localStorage.setItem('inputurl_api_url', v);
+  localStorage.setItem('imputURL_api_url', v);
   refreshDiagUrl();
   runDiagnostics();
 };
