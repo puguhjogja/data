@@ -1,551 +1,235 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Editor importURL!A2 & Hasil Pencarian (No. HP)</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Library SheetJS untuk Download Excel (.xlsx) -->
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
-  <!-- Library jsPDF + AutoTable untuk Download PDF langsung -->
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-
-  <style>
-    @media screen {
-      #printArea {
-        display: none;
-      }
-    }
-
-    @media print {
-      body * {
-        visibility: hidden;
-      }
-      #printArea, #printArea * {
-        visibility: visible;
-      }
-      #printArea {
-        display: block !important;
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        margin: 0;
-        padding: 0;
-        background: #fff;
-        color: #000;
-      }
-
-      body.print-thermal-58 #printArea {
-        width: 58mm;
-        max-width: 58mm;
-        font-family: 'Courier New', Courier, monospace;
-        font-size: 9pt;
-        line-height: 1.25;
-      }
-      @page {
-        margin: 0;
-      }
-
-      body.print-a4 #printArea {
-        width: 100%;
-        padding: 10mm;
-        font-family: Arial, sans-serif;
-        font-size: 10pt;
-      }
-
-      .page-break {
-        page-break-after: always;
-        break-after: page;
-      }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f172a">
+<title>Panel Data • Spreadsheet</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{color-scheme:light}
+body{background:#f1f5f9}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:20px;box-shadow:0 8px 28px rgba(15,23,42,.05)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;border-radius:12px;padding:.7rem 1rem;font-size:.82rem;font-weight:700;transition:.2s;min-height:42px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:#2563eb;color:white}.btn-primary:hover{background:#1d4ed8}
+.btn-green{background:#059669;color:white}.btn-green:hover{background:#047857}
+.btn-red{background:#e11d48;color:white}.btn-red:hover{background:#be123c}
+.btn-dark{background:#0f172a;color:white}.btn-dark:hover{background:#1e293b}
+.field{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:.75rem .9rem;background:white;outline:none;font-size:.9rem}
+.field:focus{border-color:#3b82f6;box-shadow:0 0 0 3px #3b82f622}
+.table-wrap{overflow:auto;max-height:62vh}
+table{min-width:720px;width:100%;border-collapse:separate;border-spacing:0}
+th{position:sticky;top:0;background:#f8fafc;z-index:2;text-align:left;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:#475569}
+th,td{padding:13px 15px;border-bottom:1px solid #e2e8f0;vertical-align:top}
+td{font-size:.84rem;color:#334155;overflow-wrap:anywhere}
+tbody tr:hover{background:#f8fafc}
+@media(max-width:640px){.card{border-radius:16px}.table-wrap{max-height:58vh}th,td{padding:10px 12px}.btn{flex:1}}
+@media print{
+ body *{visibility:hidden!important}
+ #printArea,#printArea *{visibility:visible!important}
+ #printArea{display:block!important;position:absolute;left:0;top:0;width:100%;margin:0;padding:0;background:white;color:#111}
+ .print-sheet{width:100%}
+}
+</style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen font-sans">
-
-  <div id="mainApp" class="max-w-6xl mx-auto p-4 md:p-8 space-y-6">
-
-    <!-- Header -->
-    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <div>
-        <h1 class="text-xl font-bold text-slate-900">Panel Kontrol Spreadsheet</h1>
-        <p class="text-sm text-slate-500">
-          Edit khusus <code class="bg-slate-100 px-1.5 py-0.5 rounded text-blue-600 font-semibold">importURL!A2</code> &bull;
-          <code class="bg-slate-100 px-1.5 py-0.5 rounded text-emerald-600 font-semibold">Hasil Pencarian</code> (Hanya Data Ber-No. HP)
-        </p>
-      </div>
-      <button onclick="fetchData()" id="btnRefresh" class="text-xs bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2.5 rounded-lg transition flex items-center gap-1.5 self-start md:self-auto">
-        <span>🔄 Muat Ulang Data</span>
-      </button>
-    </div>
-
-    <!-- Alert Status -->
-    <div id="statusBox" class="hidden p-4 rounded-xl text-sm font-medium"></div>
-
-    <!-- Bagian 1: Editor Khusus importURL!A2 -->
-    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
-          Edit Sel: <span class="text-blue-600 font-mono">importURL!A2</span>
-        </h2>
-      </div>
-
-      <form onsubmit="updateCellA2(event)" class="space-y-3">
-        <div>
-          <label for="cellA2Input" class="block text-xs font-medium text-slate-500 mb-1">
-            Isi URL atau Formula (contoh: <code class="text-slate-700">https://contoh.com</code> atau <code class="text-slate-700">=IMPORTHTML(...)</code>)
-          </label>
-          <input type="text" id="cellA2Input" required autocomplete="off"
-            placeholder="Memuat isi sel A2..."
-            class="w-full font-mono text-sm border border-slate-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-        </div>
-        <div class="flex justify-end">
-          <button type="submit" id="btnSave" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition shadow-sm">
-            💾 Simpan ke importURL!A2
-          </button>
-        </div>
-      </form>
-    </div>
-
-    <!-- Bagian 2: Hasil Pencarian (Hanya yang memiliki No. Handphone) -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-      <div class="p-6 border-b border-slate-200 space-y-4">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div>
-            <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
-              Hasil Pencarian <span class="text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">Hanya No. HP</span>
-            </h2>
-            <p id="rowCountText" class="text-xs text-slate-500 mt-0.5">Menampilkan 0 data dengan no. handphone</p>
-          </div>
-
-          <input type="text" id="searchFilter" onkeyup="renderFilteredRows()" placeholder="Cari nama, no. HP, atau teks..." autocomplete="off"
-            class="text-sm border border-slate-300 rounded-lg px-3 py-1.5 w-full md:w-72 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-        </div>
-
-        <!-- Toolbar Bulk Export / Print -->
-        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3 rounded-lg">
-          <div class="flex items-center gap-2">
-            <label for="printCopies" class="text-xs font-semibold text-slate-600">Rangkap Print:</label>
-            <input type="number" id="printCopies" value="1" min="1" max="20"
-              class="w-16 text-xs border border-slate-300 rounded-md px-2 py-1.5 bg-white text-center font-semibold">
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <button onclick="downloadExcel()" class="text-xs bg-emerald-700 hover:bg-emerald-800 text-white font-medium px-3 py-2 rounded-lg transition">
-              📊 Download Excel (.xlsx)
-            </button>
-            <button onclick="downloadPDF()" class="text-xs bg-rose-600 hover:bg-rose-700 text-white font-medium px-3 py-2 rounded-lg transition">
-              📑 Download PDF
-            </button>
-            <button onclick="printThermal58()" class="text-xs bg-slate-800 hover:bg-slate-900 text-white font-medium px-3 py-2 rounded-lg transition">
-              🧾 Print Thermal 58mm
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div class="overflow-x-auto max-h-[540px]">
-        <table class="w-full text-left border-collapse text-sm" id="hasilTable">
-          <thead id="tableHead" class="bg-slate-50 text-slate-600 text-xs uppercase sticky top-0 border-b border-slate-200 z-10">
-          </thead>
-          <tbody id="tableBody" class="divide-y divide-slate-200">
-            <tr>
-              <td class="p-6 text-center text-slate-400">Belum ada data dimuat.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
+<body class="min-h-screen text-slate-800">
+<div class="max-w-7xl mx-auto px-3 py-5 sm:px-6 sm:py-8 space-y-5">
+ <header class="rounded-3xl bg-gradient-to-br from-slate-950 via-blue-950 to-blue-700 text-white p-5 sm:p-8 shadow-xl">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+   <div><div class="text-blue-200 text-xs font-bold tracking-[.2em] uppercase mb-2">Spreadsheet Control Center</div>
+    <h1 class="text-2xl sm:text-3xl font-black tracking-tight">Panel Kontrol Data</h1>
+    <p class="text-blue-100/80 text-sm mt-2">Kelola sumber data, cari, ekspor, cetak, dan bagikan hasil.</p></div>
+   <button onclick="fetchData()" id="btnRefresh" class="btn bg-white/15 hover:bg-white/25 text-white border border-white/20">↻ Muat Ulang Data</button>
   </div>
+  <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-6">
+   <div class="bg-white/10 rounded-2xl p-3"><div class="text-blue-100 text-xs">Total data ber-No. HP</div><div id="totalStat" class="text-2xl font-black mt-1">0</div></div>
+   <div class="bg-white/10 rounded-2xl p-3"><div class="text-blue-100 text-xs">Data ditampilkan</div><div id="shownStat" class="text-2xl font-black mt-1">0</div></div>
+   <div class="hidden sm:block bg-white/10 rounded-2xl p-3"><div class="text-blue-100 text-xs">Status koneksi</div><div id="connectionStat" class="text-lg font-bold mt-2">Menunggu…</div></div>
+  </div>
+ </header>
 
-  <!-- AREA CETAK THERMAL 58MM -->
-  <div id="printArea"></div>
+ <div id="statusBox" class="hidden rounded-xl p-4 text-sm font-semibold" role="status"></div>
 
-  <script>
-    // Masukkan URL Web App Google Apps Script Anda langsung di sini
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzmd2UDLqMSVfVEMxf4gxKHc0NuggrOeTxDUv3s5HqYWYswoc1aeNKcPndxm7FKm1oL/exec";
+ <section class="card p-4 sm:p-6">
+  <div class="flex items-center gap-3 mb-4"><div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 grid place-items-center text-xl">✎</div>
+   <div><h2 class="font-extrabold text-lg">Sumber Data</h2><p class="text-xs text-slate-500">Edit URL atau formula pada <b>importURL!A2</b></p></div>
+  </div>
+  <form onsubmit="updateCellA2(event)" class="space-y-3">
+   <input id="cellA2Input" class="field font-mono text-sm" placeholder="Memuat isi sel A2…" required autocomplete="off">
+   <div class="flex justify-end"><button type="submit" id="btnSave" class="btn btn-primary w-full sm:w-auto">💾 Simpan & Perbarui Data</button></div>
+  </form>
+ </section>
 
-    let rawHeaders = [];
-    let phoneEligibleRows = []; // Hanya baris dari Hasil Pencarian yang punya No. HP
-    let activeDisplayedRows = []; // Baris yang tampil setelah filter pencarian
+ <section class="card overflow-hidden">
+  <div class="p-4 sm:p-6 space-y-4">
+   <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+    <div><h2 class="font-extrabold text-lg">Hasil Pencarian</h2><p id="rowCountText" class="text-xs text-slate-500 mt-1">Menyiapkan data…</p></div>
+    <input id="searchFilter" oninput="renderFilteredRows()" class="field sm:max-w-xs" placeholder="Cari nama, nomor HP, atau data…">
+   </div>
+   <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 sm:p-4 space-y-3">
+    <div class="font-bold text-sm text-slate-700">Ekspor & berbagi seluruh data yang tampil</div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+     <button onclick="downloadExcel()" class="btn btn-green">▦ Unduh Excel</button>
+     <button onclick="downloadPDF()" class="btn btn-red">▤ Unduh PDF</button>
+     <button onclick="shareFile('xlsx')" class="btn bg-emerald-100 text-emerald-800 hover:bg-emerald-200">↗ Bagikan Excel</button>
+     <button onclick="shareFile('pdf')" class="btn bg-rose-100 text-rose-800 hover:bg-rose-200">↗ Bagikan PDF</button>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-200">
+     <label class="text-xs font-semibold text-slate-600">Ukuran kertas
+      <select id="paperSize" class="field mt-1"><option value="a4">A4 (210 × 297 mm)</option><option value="a5">A5 (148 × 210 mm)</option><option value="f4">F4 / Folio (210 × 330 mm)</option><option value="letter">Letter (216 × 279 mm)</option><option value="legal">Legal (216 × 356 mm)</option></select>
+     </label>
+     <label class="text-xs font-semibold text-slate-600">Orientasi
+      <select id="orientation" class="field mt-1"><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select>
+     </label>
+     <label class="text-xs font-semibold text-slate-600">Rangkap cetak
+      <input id="printCopies" type="number" min="1" max="20" value="1" class="field mt-1">
+     </label>
+     <div class="flex items-end"><button onclick="printAllPages()" class="btn btn-dark w-full">🖨 Cetak Semua Data</button></div>
+    </div>
+    <p class="text-[11px] text-slate-500">PDF dan cetak disusun otomatis menjadi beberapa halaman sesuai ukuran kertas. Data yang diproses mengikuti hasil pencarian saat ini.</p>
+   </div>
+  </div>
+  <div class="table-wrap">
+   <table id="hasilTable"><thead id="tableHead"></thead><tbody id="tableBody"><tr><td class="p-8 text-center text-slate-400">Belum ada data dimuat.</td></tr></tbody></table>
+  </div>
+  <div class="p-3 border-t border-slate-100 text-xs text-slate-500">Geser tabel ke samping untuk melihat seluruh kolom pada layar HP.</div>
+ </section>
+ <footer class="text-center text-xs text-slate-400 pb-3">Panel Kontrol Data • Terhubung dengan Google Apps Script</footer>
+</div>
+<div id="printArea" style="display:none"></div>
 
-    document.addEventListener('DOMContentLoaded', () => {
-      if (!SCRIPT_URL || SCRIPT_URL.includes("MASUKKAN_URL_WEB_APP")) {
-        showStatus('Harap isi konstanta SCRIPT_URL di dalam kode index.html terlebih dahulu.', 'warning');
-        return;
-      }
-      fetchData();
-    });
+<script>
+const SCRIPT_URL="https://script.google.com/macros/s/AKfycbxUp1FEddxFQ1GxGVLedzLIN351VD1WBP6tJ0im1sBqmYG132hVUzb7QfXtUmH6ench/exec";
+let rawHeaders=[],phoneEligibleRows=[],activeDisplayedRows=[];
+const PAPER_MM={a4:[210,297],a5:[148,210],f4:[210,330],letter:[216,279],legal:[216,356]};
+document.addEventListener('DOMContentLoaded',()=>fetchData());
 
-    function showStatus(msg, type = 'info') {
-      const box = document.getElementById('statusBox');
-      box.classList.remove('hidden', 'bg-red-100', 'text-red-800', 'bg-emerald-100', 'text-emerald-800', 'bg-amber-100', 'text-amber-800', 'bg-blue-100', 'text-blue-800');
-
-      if (type === 'error') box.classList.add('bg-red-100', 'text-red-800');
-      else if (type === 'success') box.classList.add('bg-emerald-100', 'text-emerald-800');
-      else if (type === 'warning') box.classList.add('bg-amber-100', 'text-amber-800');
-      else box.classList.add('bg-blue-100', 'text-blue-800');
-
-      box.textContent = msg;
-    }
-
-    // Normalisasi nomor HP ke format internasional WA (628...)
-    function normalizePhone(rawVal) {
-      if (!rawVal) return null;
-      const str = String(rawVal).trim();
-
-      if (str.includes('http') || str.includes('@') || str.includes('/')) return null;
-
-      let digits = str.replace(/[^\d+]/g, '');
-      if (digits.startsWith('+')) digits = digits.slice(1);
-
-      if (/^08\d{7,13}$/.test(digits)) {
-        return '62' + digits.slice(1);
-      }
-      if (/^628\d{7,13}$/.test(digits)) {
-        return digits;
-      }
-      if (/^8\d{8,13}$/.test(digits)) {
-        return '62' + digits;
-      }
-      return null;
-    }
-
-    // Deteksi apakah sel/kolom merupakan nomor handphone
-    function extractRowPhone(headers, row) {
-      const phoneKeywords = ['hp', 'handphone', 'no hp', 'no. hp', 'noh', 'wa', 'whatsapp', 'telepon', 'telp', 'phone', 'mobile', 'kontak'];
-
-      for (let i = 0; i < headers.length; i++) {
-        const h = String(headers[i] || '').toLowerCase().trim();
-        if (phoneKeywords.some(k => h === k || h.includes(k))) {
-          const normalized = normalizePhone(row[i]);
-          if (normalized) return { waNumber: normalized, displayPhone: row[i], colIndex: i };
-        }
-      }
-
-      for (let i = 0; i < row.length; i++) {
-        const normalized = normalizePhone(row[i]);
-        if (normalized) return { waNumber: normalized, displayPhone: row[i], colIndex: i };
-      }
-
-      return null;
-    }
-
-    async function fetchData() {
-      const btn = document.getElementById('btnRefresh');
-      btn.disabled = true;
-      btn.classList.add('opacity-50');
-      showStatus('Mengambil data terbaru dari Spreadsheet...', 'info');
-
-      try {
-        const res = await fetch(SCRIPT_URL);
-        const data = await res.json();
-
-        if (data.status === 'success') {
-          renderData(data);
-          document.getElementById('statusBox').classList.add('hidden');
-        } else {
-          showStatus('Error dari Script: ' + data.message, 'error');
-        }
-      } catch (err) {
-        showStatus('Gagal terhubung ke Web App. Pastikan SCRIPT_URL valid dan akses diset ke "Anyone".', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.classList.remove('opacity-50');
-      }
-    }
-
-    async function updateCellA2(e) {
-      e.preventDefault();
-      const newValue = document.getElementById('cellA2Input').value;
-      const btnSave = document.getElementById('btnSave');
-      btnSave.disabled = true;
-      btnSave.textContent = '⏳ Menyimpan & Memproses...';
-      showStatus('Menyimpan ke importURL!A2 dan memperbarui Hasil Pencarian...', 'info');
-
-      try {
-        const res = await fetch(SCRIPT_URL, {
-          method: 'POST',
-          body: JSON.stringify({ value: newValue })
-        });
-        const data = await res.json();
-
-        if (data.status === 'success') {
-          renderData(data);
-          showStatus(data.message, 'success');
-        } else {
-          showStatus('Gagal menyimpan: ' + data.message, 'error');
-        }
-      } catch (err) {
-        showStatus('Terjadi kesalahan jaringan saat menyimpan.', 'error');
-      } finally {
-        btnSave.disabled = false;
-        btnSave.textContent = '💾 Simpan ke importURL!A2';
-      }
-    }
-
-    function renderData(data) {
-      document.getElementById('cellA2Input').value = data.importURL?.formula || '';
-
-      const allRows = data.hasilPencarian || [];
-      if (allRows.length === 0) {
-        rawHeaders = [];
-        phoneEligibleRows = [];
-        renderFilteredRows();
-        return;
-      }
-
-      rawHeaders = allRows[0];
-      phoneEligibleRows = [];
-
-      for (let r = 1; r < allRows.length; r++) {
-        const row = allRows[r];
-        const phoneInfo = extractRowPhone(rawHeaders, row);
-        if (phoneInfo) {
-          phoneEligibleRows.push({
-            index: phoneEligibleRows.length + 1,
-            cells: row,
-            waNumber: phoneInfo.waNumber,
-            displayPhone: phoneInfo.displayPhone
-          });
-        }
-      }
-
-      renderFilteredRows();
-    }
-
-    function renderFilteredRows() {
-      const keyword = (document.getElementById('searchFilter').value || '').toLowerCase().trim();
-      const thead = document.getElementById('tableHead');
-      const tbody = document.getElementById('tableBody');
-      const rowCountText = document.getElementById('rowCountText');
-
-      thead.innerHTML = '';
-      tbody.innerHTML = '';
-
-      if (rawHeaders.length === 0) {
-        tbody.innerHTML = '<tr><td class="p-6 text-center text-slate-400">Sheet "Hasil Pencarian" kosong.</td></tr>';
-        rowCountText.textContent = 'Menampilkan 0 data dengan no. handphone';
-        activeDisplayedRows = [];
-        return;
-      }
-
-      activeDisplayedRows = phoneEligibleRows.filter(item => {
-        if (!keyword) return true;
-        return item.cells.some(c => String(c || '').toLowerCase().includes(keyword));
-      });
-
-      const trHead = document.createElement('tr');
-      rawHeaders.forEach(h => {
-        const th = document.createElement('th');
-        th.className = 'px-4 py-3 font-semibold whitespace-nowrap';
-        th.textContent = h || '-';
-        trHead.appendChild(th);
-      });
-
-      const thAction = document.createElement('th');
-      thAction.className = 'px-4 py-3 font-semibold whitespace-nowrap bg-slate-100 text-slate-800';
-      thAction.textContent = 'Aksi (Excel / PDF / 58mm / WA)';
-      trHead.appendChild(thAction);
-      thead.appendChild(trHead);
-
-      if (activeDisplayedRows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="${rawHeaders.length + 1}" class="p-6 text-center text-slate-400">Tidak ada data yang memiliki nomor handphone sesuai filter.</td></tr>`;
-        rowCountText.textContent = `Menampilkan 0 dari ${phoneEligibleRows.length} data ber-No. HP`;
-        return;
-      }
-
-      activeDisplayedRows.forEach((item, idx) => {
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-50 transition';
-
-        item.cells.forEach(cell => {
-          const td = document.createElement('td');
-          td.className = 'px-4 py-3 text-slate-700 align-top';
-          const textVal = cell === undefined || cell === null ? '' : String(cell);
-          if (textVal.startsWith('http://') || textVal.startsWith('https://')) {
-            td.innerHTML = `<a href="${textVal}" target="_blank" class="text-blue-600 hover:underline break-all">${textVal}</a>`;
-          } else {
-            td.textContent = textVal;
-          }
-          tr.appendChild(td);
-        });
-
-        const tdAction = document.createElement('td');
-        tdAction.className = 'px-4 py-3 align-top whitespace-nowrap';
-        tdAction.innerHTML = `
-          <div class="flex flex-wrap gap-1.5">
-            <button onclick="downloadRowExcel(${idx})" title="Download Excel baris ini"
-              class="text-[11px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold px-2 py-1 rounded transition">
-              Excel
-            </button>
-            <button onclick="downloadRowPDF(${idx})" title="Download PDF baris ini"
-              class="text-[11px] bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold px-2 py-1 rounded transition">
-              PDF
-            </button>
-            <button onclick="printRowThermal58(${idx})" title="Print Thermal 58mm baris ini"
-              class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-semibold px-2 py-1 rounded transition">
-              58mm
-            </button>
-            <button onclick="sendRowToWA(${idx})" title="Kirim ke WhatsApp (${item.displayPhone})"
-              class="text-[11px] bg-green-600 hover:bg-green-700 text-white font-semibold px-2.5 py-1 rounded transition">
-              Send to WA
-            </button>
-          </div>
-        `;
-        tr.appendChild(tdAction);
-        tbody.appendChild(tr);
-      });
-
-      rowCountText.textContent = `Menampilkan ${activeDisplayedRows.length} dari ${phoneEligibleRows.length} data yang memiliki No. HP`;
-    }
-
-    function writeExcelFile(aoa, filename) {
-      const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.aoa_to_sheet(aoa);
-      ws['!cols'] = rawHeaders.map((_, colIdx) => {
-        let maxLen = 12;
-        aoa.forEach(r => {
-          const val = r[colIdx] ? String(r[colIdx]) : '';
-          if (val.length > maxLen) maxLen = Math.min(val.length, 45);
-        });
-        return { wch: maxLen + 3 };
-      });
-      XLSX.utils.book_append_sheet(wb, ws, 'Hasil_Pencarian_HP');
-      XLSX.writeFile(wb, filename);
-    }
-
-    function downloadExcel() {
-      if (activeDisplayedRows.length === 0) {
-        showStatus('Tidak ada data ber-No. HP untuk diunduh ke Excel.', 'warning');
-        return;
-      }
-      const aoa = [rawHeaders, ...activeDisplayedRows.map(r => r.cells)];
-      const tgl = new Date().toISOString().slice(0, 10);
-      writeExcelFile(aoa, `Hasil_Pencarian_NoHP_${tgl}.xlsx`);
-    }
-
-    function downloadRowExcel(idx) {
-      const item = activeDisplayedRows[idx];
-      if (!item) return;
-      writeExcelFile([rawHeaders, item.cells], `Data_${item.waNumber}.xlsx`);
-    }
-
-    function downloadPDF() {
-      if (activeDisplayedRows.length === 0) {
-        showStatus('Tidak ada data ber-No. HP untuk diunduh ke PDF.', 'warning');
-        return;
-      }
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-
-      doc.setFontSize(13);
-      doc.text('Hasil Pencarian (Data Memiliki No. Handphone)', 14, 14);
-      doc.setFontSize(9);
-      doc.text(`Dicetak: ${new Date().toLocaleString('id-ID')} | Total: ${activeDisplayedRows.length} data`, 14, 20);
-
-      doc.autoTable({
-        head: [rawHeaders],
-        body: activeDisplayedRows.map(r => r.cells),
-        startY: 24,
-        styles: { fontSize: 8, cellPadding: 2 },
-        headStyles: { fillColor: [15, 23, 42] }
-      });
-
-      const tgl = new Date().toISOString().slice(0, 10);
-      doc.save(`Hasil_Pencarian_NoHP_${tgl}.pdf`);
-    }
-
-    function downloadRowPDF(idx) {
-      const item = activeDisplayedRows[idx];
-      if (!item) return;
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-
-      doc.setFontSize(13);
-      doc.text('Detail Data Hasil Pencarian', 14, 16);
-      doc.setFontSize(9);
-      doc.text(`No. WA: +${item.waNumber} | Tanggal: ${new Date().toLocaleString('id-ID')}`, 14, 22);
-
-      const tableBody = rawHeaders.map((h, i) => [h || `Kolom ${i + 1}`, String(item.cells[i] || '-')]);
-      doc.autoTable({
-        head: [['Field', 'Nilai']],
-        body: tableBody,
-        startY: 26,
-        styles: { fontSize: 9, cellPadding: 2.5 },
-        headStyles: { fillColor: [16, 185, 129] }
-      });
-
-      doc.save(`Detail_${item.waNumber}.pdf`);
-    }
-
-    function buildThermalBlock(item, seqNum) {
-      const lines = rawHeaders.map((h, i) => {
-        const val = item.cells[i] || '-';
-        return `<div><strong>${h || 'Data'}:</strong> <span style="word-break:break-word;">${val}</span></div>`;
-      }).join('');
-
-      return `
-        <div style="padding: 2mm 1mm;">
-          <div style="text-align:center; border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:5px;">
-            <strong style="font-size:10pt;">DATA HASIL PENCARIAN</strong><br>
-            <span style="font-size:7.5pt;">${new Date().toLocaleString('id-ID')}</span>
-          </div>
-          <div style="border-bottom:1px dashed #000; padding-bottom:5px; margin-bottom:5px;">
-            <strong>#${seqNum} (WA: ${item.waNumber})</strong><br>
-            ${lines}
-          </div>
-          <div style="text-align:center; font-size:7.5pt;">--- SELESAI ---</div>
-        </div>
-      `;
-    }
-
-    function triggerThermalPrint(blocksHtml) {
-      const copies = Math.max(1, parseInt(document.getElementById('printCopies').value) || 1);
-      const printArea = document.getElementById('printArea');
-      document.body.classList.remove('print-a4');
-      document.body.classList.add('print-thermal-58');
-
-      let out = '';
-      for (let c = 0; c < copies; c++) {
-        const isLastCopy = c === copies - 1;
-        out += `<div class="${!isLastCopy ? 'page-break' : ''}">${blocksHtml}</div>`;
-      }
-      printArea.innerHTML = out;
-      setTimeout(() => window.print(), 150);
-    }
-
-    function printThermal58() {
-      if (activeDisplayedRows.length === 0) {
-        showStatus('Tidak ada data ber-No. HP untuk dicetak ke Thermal 58mm.', 'warning');
-        return;
-      }
-      const html = activeDisplayedRows.map((item, i) => buildThermalBlock(item, i + 1)).join('');
-      triggerThermalPrint(html);
-    }
-
-    function printRowThermal58(idx) {
-      const item = activeDisplayedRows[idx];
-      if (!item) return;
-      triggerThermalPrint(buildThermalBlock(item, idx + 1));
-    }
-
-    function sendRowToWA(idx) {
-      const item = activeDisplayedRows[idx];
-      if (!item || !item.waNumber) {
-        showStatus('Nomor handphone tidak valid untuk dikirim ke WhatsApp.', 'error');
-        return;
-      }
-
-      const detailLines = rawHeaders.map((h, i) => `*${h || 'Data'}:* ${item.cells[i] || '-'}`).join('\n');
-      const pesan = `Halo, berikut informasi dari *Hasil Pencarian*:\n\n${detailLines}`;
-      const waUrl = `https://wa.me/${item.waNumber}?text=${encodeURIComponent(pesan)}`;
-      window.open(waUrl, '_blank', 'noopener,noreferrer');
-    }
-  </script>
-</body>
-</html>
+function showStatus(msg,type='info'){
+ const b=document.getElementById('statusBox');b.className='rounded-xl p-4 text-sm font-semibold';
+ const c={error:'bg-red-100 text-red-800',success:'bg-emerald-100 text-emerald-800',warning:'bg-amber-100 text-amber-800',info:'bg-blue-100 text-blue-800'};
+ b.classList.add(...c[type].split(' '));b.textContent=msg;b.classList.remove('hidden');
+}
+function normalizePhone(v){
+ if(v===null||v===undefined)return null;
+ let s=String(v).trim();if(!s||/https?:|@|\//i.test(s))return null;
+ let d=s.replace(/\D/g,'');
+ if(/^08\d{7,13}$/.test(d))return '62'+d.slice(1);
+ if(/^628\d{7,13}$/.test(d))return d;
+ if(/^8\d{8,13}$/.test(d))return '62'+d;
+ return null;
+}
+function extractRowPhone(headers,row){
+ const keys=['hp','handphone','no hp','no. hp','noh','wa','whatsapp','telepon','telp','phone','mobile','kontak','nomor'];
+ for(let i=0;i<headers.length;i++){
+  const h=String(headers[i]||'').toLowerCase().trim();
+  if(keys.some(k=>h===k||h.includes(k))){const n=normalizePhone(row[i]);if(n)return{waNumber:n,displayPhone:row[i]};}
+ }
+ for(const v of row){const n=normalizePhone(v);if(n)return{waNumber:n,displayPhone:v};}
+ return null;
+}
+async function fetchData(){
+ const b=document.getElementById('btnRefresh');b.disabled=true;showStatus('Mengambil data dari Google Spreadsheet…');
+ try{
+  const r=await fetch(SCRIPT_URL,{method:'GET',cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);
+  const d=await r.json();if(d.status!=='success')throw Error(d.message||'Respons server tidak berhasil');
+  renderData(d);document.getElementById('statusBox').classList.add('hidden');
+  document.getElementById('connectionStat').textContent='Terhubung';
+ }catch(e){showStatus('Gagal memuat data: '+e.message+'. Periksa URL Web App dan izin akses Anyone.','error');document.getElementById('connectionStat').textContent='Terputus';}
+ finally{b.disabled=false;}
+}
+async function updateCellA2(e){
+ e.preventDefault();const b=document.getElementById('btnSave');b.disabled=true;b.textContent='Menyimpan…';
+ try{
+  const r=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({value:document.getElementById('cellA2Input').value})});
+  const d=await r.json();if(d.status!=='success')throw Error(d.message||'Gagal menyimpan');
+  renderData(d);showStatus(d.message||'Sumber data berhasil diperbarui.','success');
+ }catch(e){showStatus('Penyimpanan gagal: '+e.message+'. Pastikan deployment Apps Script sudah diperbarui.','error');}
+ finally{b.disabled=false;b.textContent='💾 Simpan & Perbarui Data';}
+}
+function renderData(d){
+ document.getElementById('cellA2Input').value=d.importURL?.formula??'';
+ const rows=d.hasilPencarian||[];rawHeaders=rows.length?rows[0].map(x=>String(x??'')):[];
+ phoneEligibleRows=[];
+ for(let i=1;i<rows.length;i++){const p=extractRowPhone(rawHeaders,rows[i]);if(p)phoneEligibleRows.push({cells:rows[i],waNumber:p.waNumber,displayPhone:p.displayPhone});}
+ renderFilteredRows();
+}
+function renderFilteredRows(){
+ const k=(document.getElementById('searchFilter').value||'').toLowerCase().trim();
+ activeDisplayedRows=phoneEligibleRows.filter(x=>!k||x.cells.some(v=>String(v??'').toLowerCase().includes(k)));
+ document.getElementById('totalStat').textContent=phoneEligibleRows.length;
+ document.getElementById('shownStat').textContent=activeDisplayedRows.length;
+ document.getElementById('rowCountText').textContent=`Menampilkan ${activeDisplayedRows.length} dari ${phoneEligibleRows.length} data dengan nomor HP`;
+ const th=document.getElementById('tableHead'),tb=document.getElementById('tableBody');th.replaceChildren();tb.replaceChildren();
+ if(!rawHeaders.length){tb.innerHTML='<tr><td class="p-8 text-center text-slate-400">Sheet "Hasil Pencarian" kosong.</td></tr>';return;}
+ const trh=document.createElement('tr');
+ [...rawHeaders,'Aksi'].forEach(h=>{const e=document.createElement('th');e.textContent=h||'-';trh.appendChild(e);});th.appendChild(trh);
+ if(!activeDisplayedRows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=rawHeaders.length+1;td.className='p-8 text-center text-slate-400';td.textContent='Tidak ada data yang cocok dengan pencarian.';tr.appendChild(td);tb.appendChild(tr);return;}
+ activeDisplayedRows.forEach((item,idx)=>{
+  const tr=document.createElement('tr');
+  item.cells.forEach(v=>{const td=document.createElement('td'),s=String(v??'');if(/^https?:\/\//i.test(s)){const a=document.createElement('a');a.href=s;a.target='_blank';a.rel='noopener';a.textContent=s;a.className='text-blue-600 underline break-all';td.appendChild(a);}else td.textContent=s;tr.appendChild(td);});
+  const td=document.createElement('td');td.className='whitespace-nowrap';
+  const wrap=document.createElement('div');wrap.className='flex flex-wrap gap-1.5';
+  [['Excel',()=>downloadRowExcel(idx),'bg-emerald-100 text-emerald-800'],['PDF',()=>downloadRowPDF(idx),'bg-rose-100 text-rose-800'],['WhatsApp',()=>sendRowToWA(idx),'bg-green-600 text-white']].forEach(([label,fn,cls])=>{const b=document.createElement('button');b.textContent=label;b.className='rounded-lg px-2.5 py-1.5 text-xs font-bold '+cls;b.onclick=fn;wrap.appendChild(b);});
+  td.appendChild(wrap);tr.appendChild(td);tb.appendChild(tr);
+ });
+}
+function dateStamp(){return new Date().toISOString().slice(0,10);}
+function safeName(s){return String(s).replace(/[^\w-]+/g,'_').slice(0,60);}
+function dataAOA(rows=activeDisplayedRows){return[rawHeaders,...rows.map(x=>x.cells)];}
+function makeExcelBlob(rows=activeDisplayedRows){
+ const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(dataAOA(rows));
+ ws['!cols']=rawHeaders.map((_,i)=>({wch:Math.min(42,Math.max(12,...dataAOA(rows).map(r=>String(r[i]??'').length)))+2}));
+ ws['!autofilter']={ref:ws['!ref']};ws['!freeze']={xSplit:0,ySplit:1};
+ XLSX.utils.book_append_sheet(wb,ws,'Hasil_Pencarian_HP');
+ return new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function saveBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);}
+function ensureRows(){if(!activeDisplayedRows.length){showStatus('Tidak ada data untuk diproses.','warning');return false;}return true;}
+function downloadExcel(){if(ensureRows())saveBlob(makeExcelBlob(),`Hasil_Pencarian_NoHP_${dateStamp()}.xlsx`);}
+function downloadRowExcel(i){const x=activeDisplayedRows[i];if(x)saveBlob(makeExcelBlob([x]),`Data_${safeName(x.waNumber)}.xlsx`);}
+function paperConfig(){
+ const key=document.getElementById('paperSize').value,ori=document.getElementById('orientation').value;
+ let [w,h]=PAPER_MM[key]||PAPER_MM.a4;if(ori==='landscape')[w,h]=[h,w];return{key,ori,w,h};
+}
+function makePDFBlob(rows=activeDisplayedRows){
+ const {jsPDF}=window.jspdf,{key,ori,w,h}=paperConfig();
+ const doc=new jsPDF({orientation:ori,unit:'mm',format:[w,h]});
+ doc.setFontSize(13);doc.text('HASIL PENCARIAN - DATA NOMOR HANDPHONE',10,12);
+ doc.setFontSize(8);doc.text(`Dicetak: ${new Date().toLocaleString('id-ID')} | Total: ${rows.length} data | Kertas: ${key.toUpperCase()}`,10,18);
+ doc.autoTable({head:[rawHeaders],body:rows.map(x=>x.cells.map(v=>String(v??''))),startY:22,margin:{left:8,right:8,top:8,bottom:10},styles:{fontSize:7,cellPadding:1.8,overflow:'linebreak',valign:'top'},headStyles:{fillColor:[15,23,42],fontSize:7},rowPageBreak:'avoid',horizontalPageBreak:true,horizontalPageBreakRepeat:0});
+ return doc.output('blob');
+}
+function downloadPDF(){if(ensureRows())saveBlob(makePDFBlob(),`Hasil_Pencarian_NoHP_${dateStamp()}.pdf`);}
+function downloadRowPDF(i){const x=activeDisplayedRows[i];if(x)saveBlob(makePDFBlob([x]),`Detail_${safeName(x.waNumber)}.pdf`);}
+async function shareFile(type){
+ if(!ensureRows())return;
+ const isPdf=type==='pdf',blob=isPdf?makePDFBlob():makeExcelBlob();
+ const file=new File([blob],`Hasil_Pencarian_NoHP_${dateStamp()}.${isPdf?'pdf':'xlsx'}`,{type:blob.type});
+ try{
+  if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){await navigator.share({files:[file],title:'Data Hasil Pencarian',text:'Berikut file data hasil pencarian.'});}
+  else{saveBlob(blob,file.name);const wa='https://wa.me/?text='+encodeURIComponent('Saya sudah mengunduh file data. Silakan lampirkan file '+file.name+' dari folder Download.');window.open(wa,'_blank','noopener');showStatus('Perangkat/browser belum mendukung berbagi lampiran langsung. File diunduh; lampirkan file dari folder Download di WhatsApp.','warning');}
+ }catch(e){if(e.name!=='AbortError')showStatus('Berbagi file tidak berhasil: '+e.message,'error');}
+}
+function sendRowToWA(i){
+ const x=activeDisplayedRows[i];if(!x)return;
+ const details=rawHeaders.map((h,j)=>`*${h||'Data'}:* ${x.cells[j]??'-'}`).join('\n');
+ window.open(`https://wa.me/${x.waNumber}?text=${encodeURIComponent('Halo, berikut informasi data:\n\n'+details)}`,'_blank','noopener');
+}
+function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function printAllPages(){
+ if(!ensureRows())return;
+ const {key,ori}=paperConfig(),copies=Math.max(1,Math.min(20,parseInt(document.getElementById('printCopies').value)||1));
+ const [w,h]=PAPER_MM[key];const css=`@page{size:${ori==='landscape'?h:w}mm ${ori==='landscape'?w:h}mm;margin:10mm}`;
+ const head=rawHeaders.map(v=>`<th>${escapeHTML(v)}</th>`).join('');
+ const body=activeDisplayedRows.map(x=>`<tr>${rawHeaders.map((_,i)=>`<td>${escapeHTML(x.cells[i])}</td>`).join('')}</tr>`).join('');
+ let pages='';
+ for(let c=0;c<copies;c++)pages+=`<section class="print-sheet ${c<copies-1?'copy-break':''}"><h2>HASIL PENCARIAN - DATA NOMOR HANDPHONE</h2><p>Dicetak: ${new Date().toLocaleString('id-ID')} | Total: ${activeDisplayedRows.length} data | Rangkap ${c+1}/${copies}</p><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></section>`;
+ const area=document.getElementById('printArea');area.innerHTML=`<style>${css}#printArea{font-family:Arial,sans-serif;font-size:9pt;color:#111}#printArea h2{font-size:14pt;margin:0 0 5mm}#printArea p{font-size:8pt;margin:0 0 5mm}#printArea table{width:100%;min-width:0;border-collapse:collapse;table-layout:auto}#printArea th,#printArea td{border:1px solid #999;padding:4px;text-align:left;vertical-align:top;overflow-wrap:anywhere}#printArea th{background:#e5e7eb!important;color:#111}#printArea tr{break-inside:avoid;page-break-inside:avoid}.copy-break{break-before:page;page-break-before:always}</style>${pages}`;
+ area.style.display='block';window.print();setTimeout(()=>{area.style.display='none';area.innerHTML='';},1000);
+}
+</script>
+</body></html>
