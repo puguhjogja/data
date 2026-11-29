@@ -90,9 +90,6 @@
           <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
           Edit Sel: <span class="text-blue-600 font-mono">importURL!A2</span>
         </h2>
-        <span id="displayPreview" class="text-xs text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md">
-          Nilai tampil: -
-        </span>
       </div>
 
       <form onsubmit="updateCellA2(event)" class="space-y-3">
@@ -201,14 +198,11 @@
       if (!rawVal) return null;
       const str = String(rawVal).trim();
 
-      // Abaikan jika tampak seperti URL/email/tanggal/angka pendek
       if (str.includes('http') || str.includes('@') || str.includes('/')) return null;
 
-      // Bersihkan spasi, tanda hubung, kurung, plus
       let digits = str.replace(/[^\d+]/g, '');
       if (digits.startsWith('+')) digits = digits.slice(1);
 
-      // Format nomor seluler Indonesia: 08xxx -> 628xxx, 8xxx -> 628xxx, 628xxx -> 628xxx
       if (/^08\d{7,13}$/.test(digits)) {
         return '62' + digits.slice(1);
       }
@@ -225,7 +219,6 @@
     function extractRowPhone(headers, row) {
       const phoneKeywords = ['hp', 'handphone', 'no hp', 'no. hp', 'noh', 'wa', 'whatsapp', 'telepon', 'telp', 'phone', 'mobile', 'kontak'];
 
-      // 1. Cek berdasarkan header kolom yang mengindikasikan nomor HP/WA
       for (let i = 0; i < headers.length; i++) {
         const h = String(headers[i] || '').toLowerCase().trim();
         if (phoneKeywords.some(k => h === k || h.includes(k))) {
@@ -234,7 +227,6 @@
         }
       }
 
-      // 2. Fallback: scan semua sel pada baris untuk pola nomor HP seluler
       for (let i = 0; i < row.length; i++) {
         const normalized = normalizePhone(row[i]);
         if (normalized) return { waNumber: normalized, displayPhone: row[i], colIndex: i };
@@ -298,7 +290,6 @@
 
     function renderData(data) {
       document.getElementById('cellA2Input').value = data.importURL?.formula || '';
-      document.getElementById('displayPreview').textContent = 'Nilai tampil: ' + (data.importURL?.displayValue || '(Kosong)');
 
       const allRows = data.hasilPencarian || [];
       if (allRows.length === 0) {
@@ -311,7 +302,6 @@
       rawHeaders = allRows[0];
       phoneEligibleRows = [];
 
-      // Filter ketat: hanya baris yang mempunyai nomor handphone yang disimpan
       for (let r = 1; r < allRows.length; r++) {
         const row = allRows[r];
         const phoneInfo = extractRowPhone(rawHeaders, row);
@@ -349,7 +339,6 @@
         return item.cells.some(c => String(c || '').toLowerCase().includes(keyword));
       });
 
-      // Header tabel + Kolom Aksi (Excel / PDF / Thermal 58mm / Send to WA)
       const trHead = document.createElement('tr');
       rawHeaders.forEach(h => {
         const th = document.createElement('th');
@@ -386,7 +375,6 @@
           tr.appendChild(td);
         });
 
-        // Kolom Aksi per baris
         const tdAction = document.createElement('td');
         tdAction.className = 'px-4 py-3 align-top whitespace-nowrap';
         tdAction.innerHTML = `
@@ -416,9 +404,6 @@
       rowCountText.textContent = `Menampilkan ${activeDisplayedRows.length} dari ${phoneEligibleRows.length} data yang memiliki No. HP`;
     }
 
-    // ==========================================
-    // DOWNLOAD EXCEL (.XLSX)
-    // ==========================================
     function writeExcelFile(aoa, filename) {
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.aoa_to_sheet(aoa);
@@ -450,9 +435,6 @@
       writeExcelFile([rawHeaders, item.cells], `Data_${item.waNumber}.xlsx`);
     }
 
-    // ==========================================
-    // DOWNLOAD PDF (jsPDF)
-    // ==========================================
     function downloadPDF() {
       if (activeDisplayedRows.length === 0) {
         showStatus('Tidak ada data ber-No. HP untuk diunduh ke PDF.', 'warning');
@@ -501,9 +483,6 @@
       doc.save(`Detail_${item.waNumber}.pdf`);
     }
 
-    // ==========================================
-    // PRINT THERMAL 58MM
-    // ==========================================
     function buildThermalBlock(item, seqNum) {
       const lines = rawHeaders.map((h, i) => {
         const val = item.cells[i] || '-';
@@ -555,9 +534,6 @@
       triggerThermalPrint(buildThermalBlock(item, idx + 1));
     }
 
-    // ==========================================
-    // SEND TO WHATSAPP
-    // ==========================================
     function sendRowToWA(idx) {
       const item = activeDisplayedRows[idx];
       if (!item || !item.waNumber) {
