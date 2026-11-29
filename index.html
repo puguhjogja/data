@@ -21,13 +21,26 @@ body{background:#f1f5f9}
 .btn-dark{background:#0f172a;color:white}.btn-dark:hover{background:#1e293b}
 .field{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:.75rem .9rem;background:white;outline:none;font-size:.9rem}
 .field:focus{border-color:#3b82f6;box-shadow:0 0 0 3px #3b82f622}
-.table-wrap{overflow:auto;max-height:62vh}
-table{min-width:720px;width:100%;border-collapse:separate;border-spacing:0}
-th{position:sticky;top:0;background:#f8fafc;z-index:2;text-align:left;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:#475569}
-th,td{padding:13px 15px;border-bottom:1px solid #e2e8f0;vertical-align:top}
-td{font-size:.84rem;color:#334155;overflow-wrap:anywhere}
-tbody tr:hover{background:#f8fafc}
-@media(max-width:640px){.card{border-radius:16px}.table-wrap{max-height:58vh}th,td{padding:10px 12px}.btn{flex:1}}
+
+/* Tabel rapat tanpa jarak antar baris */
+.table-wrap{overflow:auto;max-height:64vh;background:#fff}
+#hasilTable{min-width:720px;width:100%;border-collapse:collapse;border-spacing:0;margin:0;padding:0}
+#hasilTable thead{margin:0;padding:0}
+#hasilTable tbody{margin:0;padding:0}
+#hasilTable tr{margin:0;padding:0}
+#hasilTable th{position:sticky;top:0;background:#f1f5f9;z-index:2;text-align:left;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:#334155;border-bottom:1.5px solid #cbd5e1;border-right:1px solid #e2e8f0}
+#hasilTable th:last-child,#hasilTable td:last-child{border-right:none}
+#hasilTable th,#hasilTable td{padding:9px 12px;border-bottom:1px solid #e2e8f0;vertical-align:middle;line-height:1.35}
+#hasilTable td{font-size:.83rem;color:#334155;overflow-wrap:anywhere}
+#hasilTable tbody tr:nth-child(even){background:#fafbfd}
+#hasilTable tbody tr:hover{background:#eff6ff}
+
+@media(max-width:640px){
+ .card{border-radius:16px}
+ .table-wrap{max-height:60vh}
+ #hasilTable th,#hasilTable td{padding:7px 10px;font-size:.8rem}
+ .btn{flex:1}
+}
 @media print{
  body *{visibility:hidden!important}
  #printArea,#printArea *{visibility:visible!important}
@@ -131,6 +144,9 @@ function extractRowPhone(headers,row){
  for(const v of row){const n=normalizePhone(v);if(n)return{waNumber:n,displayPhone:v};}
  return null;
 }
+function isBlankRow(row){
+ return !Array.isArray(row) || row.every(v=>String(v??'').trim()==='');
+}
 async function fetchData(){
  const b=document.getElementById('btnRefresh');b.disabled=true;showStatus('Mengambil data dari Google Spreadsheet…');
  try{
@@ -152,9 +168,15 @@ async function updateCellA2(e){
 }
 function renderData(d){
  document.getElementById('cellA2Input').value=d.importURL?.formula??'';
- const rows=d.hasilPencarian||[];rawHeaders=rows.length?rows[0].map(x=>String(x??'')):[];
+ const rows=d.hasilPencarian||[];
+ rawHeaders=rows.length?rows[0].map(x=>String(x??'').trim()):[];
  phoneEligibleRows=[];
- for(let i=1;i<rows.length;i++){const p=extractRowPhone(rawHeaders,rows[i]);if(p)phoneEligibleRows.push({cells:rows[i],waNumber:p.waNumber,displayPhone:p.displayPhone});}
+ for(let i=1;i<rows.length;i++){
+  if(isBlankRow(rows[i]))continue;
+  const cleanedCells=rows[i].map(v=>String(v??'').trim());
+  const p=extractRowPhone(rawHeaders,cleanedCells);
+  if(p)phoneEligibleRows.push({cells:cleanedCells,waNumber:p.waNumber,displayPhone:p.displayPhone});
+ }
  renderFilteredRows();
 }
 function renderFilteredRows(){
@@ -166,20 +188,26 @@ function renderFilteredRows(){
  const th=document.getElementById('tableHead'),tb=document.getElementById('tableBody');th.replaceChildren();tb.replaceChildren();
  if(!rawHeaders.length){tb.innerHTML='<tr><td class="p-8 text-center text-slate-400">Sheet "Hasil Pencarian" kosong.</td></tr>';return;}
  const trh=document.createElement('tr');
- [...rawHeaders,'Aksi'].forEach(h=>{const e=document.createElement('th');e.textContent=h||'-';trh.appendChild(e);});th.appendChild(trh);
- if(!activeDisplayedRows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=rawHeaders.length+1;td.className='p-8 text-center text-slate-400';td.textContent='Tidak ada data yang cocok dengan pencarian.';tr.appendChild(td);tb.appendChild(tr);return;}
+ ['#',...rawHeaders,'Aksi'].forEach(h=>{const e=document.createElement('th');e.textContent=h||'-';trh.appendChild(e);});th.appendChild(trh);
+ if(!activeDisplayedRows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=rawHeaders.length+2;td.className='p-8 text-center text-slate-400';td.textContent='Tidak ada data yang cocok dengan pencarian.';tr.appendChild(td);tb.appendChild(tr);return;}
  activeDisplayedRows.forEach((item,idx)=>{
   const tr=document.createElement('tr');
-  item.cells.forEach(v=>{const td=document.createElement('td'),s=String(v??'');if(/^https?:\/\//i.test(s)){const a=document.createElement('a');a.href=s;a.target='_blank';a.rel='noopener';a.textContent=s;a.className='text-blue-600 underline break-all';td.appendChild(a);}else td.textContent=s;tr.appendChild(td);});
+  const tdNo=document.createElement('td');tdNo.textContent=idx+1;tdNo.className='font-semibold text-slate-500 whitespace-nowrap';tr.appendChild(tdNo);
+  rawHeaders.forEach((_,cIdx)=>{
+   const td=document.createElement('td'),s=String(item.cells[cIdx]??'');
+   if(/^https?:\/\//i.test(s)){const a=document.createElement('a');a.href=s;a.target='_blank';a.rel='noopener';a.textContent=s;a.className='text-blue-600 underline break-all';td.appendChild(a);}
+   else td.textContent=s;
+   tr.appendChild(td);
+  });
   const td=document.createElement('td');td.className='whitespace-nowrap';
-  const wrap=document.createElement('div');wrap.className='flex flex-wrap gap-1.5';
-  [['Excel',()=>downloadRowExcel(idx),'bg-emerald-100 text-emerald-800'],['PDF',()=>downloadRowPDF(idx),'bg-rose-100 text-rose-800'],['WhatsApp',()=>sendRowToWA(idx),'bg-green-600 text-white']].forEach(([label,fn,cls])=>{const b=document.createElement('button');b.textContent=label;b.className='rounded-lg px-2.5 py-1.5 text-xs font-bold '+cls;b.onclick=fn;wrap.appendChild(b);});
+  const wrap=document.createElement('div');wrap.className='flex items-center gap-1';
+  [['Excel',()=>downloadRowExcel(idx),'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'],['PDF',()=>downloadRowPDF(idx),'bg-rose-100 text-rose-800 hover:bg-rose-200'],['WA',()=>sendRowToWA(idx),'bg-green-600 text-white hover:bg-green-700']].forEach(([label,fn,cls])=>{const b=document.createElement('button');b.textContent=label;b.className='rounded-md px-2 py-1 text-[11px] font-bold transition '+cls;b.onclick=fn;wrap.appendChild(b);});
   td.appendChild(wrap);tr.appendChild(td);tb.appendChild(tr);
  });
 }
 function dateStamp(){return new Date().toISOString().slice(0,10);}
 function safeName(s){return String(s).replace(/[^\w-]+/g,'_').slice(0,60);}
-function dataAOA(rows=activeDisplayedRows){return[rawHeaders,...rows.map(x=>x.cells)];}
+function dataAOA(rows=activeDisplayedRows){return[rawHeaders,...rows.map(x=>rawHeaders.map((_,i)=>x.cells[i]??''))];}
 function makeExcelBlob(rows=activeDisplayedRows){
  const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(dataAOA(rows));
  ws['!cols']=rawHeaders.map((_,i)=>({wch:Math.min(42,Math.max(12,...dataAOA(rows).map(r=>String(r[i]??'').length)))+2}));
@@ -200,7 +228,7 @@ function makePDFBlob(rows=activeDisplayedRows){
  const doc=new jsPDF({orientation:ori,unit:'mm',format:[w,h]});
  doc.setFontSize(13);doc.text('HASIL PENCARIAN - DATA NOMOR HANDPHONE',10,12);
  doc.setFontSize(8);doc.text(`Dicetak: ${new Date().toLocaleString('id-ID')} | Total: ${rows.length} data | Kertas: ${key.toUpperCase()}`,10,18);
- doc.autoTable({head:[rawHeaders],body:rows.map(x=>x.cells.map(v=>String(v??''))),startY:22,margin:{left:8,right:8,top:8,bottom:10},styles:{fontSize:7,cellPadding:1.8,overflow:'linebreak',valign:'top'},headStyles:{fillColor:[15,23,42],fontSize:7},rowPageBreak:'avoid',horizontalPageBreak:true,horizontalPageBreakRepeat:0});
+ doc.autoTable({head:[rawHeaders],body:rows.map(x=>rawHeaders.map((_,i)=>String(x.cells[i]??''))),startY:22,margin:{left:8,right:8,top:8,bottom:10},styles:{fontSize:7,cellPadding:1.6,overflow:'linebreak',valign:'middle'},headStyles:{fillColor:[15,23,42],fontSize:7},rowPageBreak:'avoid',horizontalPageBreak:true,horizontalPageBreakRepeat:0});
  return doc.output('blob');
 }
 function downloadPDF(){if(ensureRows())saveBlob(makePDFBlob(),`Hasil_Pencarian_NoHP_${dateStamp()}.pdf`);}
@@ -228,7 +256,7 @@ function printAllPages(){
  const body=activeDisplayedRows.map(x=>`<tr>${rawHeaders.map((_,i)=>`<td>${escapeHTML(x.cells[i])}</td>`).join('')}</tr>`).join('');
  let pages='';
  for(let c=0;c<copies;c++)pages+=`<section class="print-sheet ${c<copies-1?'copy-break':''}"><h2>HASIL PENCARIAN - DATA NOMOR HANDPHONE</h2><p>Dicetak: ${new Date().toLocaleString('id-ID')} | Total: ${activeDisplayedRows.length} data | Rangkap ${c+1}/${copies}</p><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></section>`;
- const area=document.getElementById('printArea');area.innerHTML=`<style>${css}#printArea{font-family:Arial,sans-serif;font-size:9pt;color:#111}#printArea h2{font-size:14pt;margin:0 0 5mm}#printArea p{font-size:8pt;margin:0 0 5mm}#printArea table{width:100%;min-width:0;border-collapse:collapse;table-layout:auto}#printArea th,#printArea td{border:1px solid #999;padding:4px;text-align:left;vertical-align:top;overflow-wrap:anywhere}#printArea th{background:#e5e7eb!important;color:#111}#printArea tr{break-inside:avoid;page-break-inside:avoid}.copy-break{break-before:page;page-break-before:always}</style>${pages}`;
+ const area=document.getElementById('printArea');area.innerHTML=`<style>${css}#printArea{font-family:Arial,sans-serif;font-size:9pt;color:#111}#printArea h2{font-size:14pt;margin:0 0 5mm}#printArea p{font-size:8pt;margin:0 0 5mm}#printArea table{width:100%;min-width:0;border-collapse:collapse;table-layout:auto}#printArea th,#printArea td{border:1px solid #999;padding:3.5px 5px;text-align:left;vertical-align:middle;overflow-wrap:anywhere}#printArea th{background:#e5e7eb!important;color:#111}#printArea tr{break-inside:avoid;page-break-inside:avoid}.copy-break{break-before:page;page-break-before:always}</style>${pages}`;
  area.style.display='block';window.print();setTimeout(()=>{area.style.display='none';area.innerHTML='';},1000);
 }
 </script>
