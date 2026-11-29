@@ -3,52 +3,436 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Direktori Cafe Yogyakarta</title>
-<link rel="stylesheet" href="style.css">
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<title>Editor InputURL & Viewer Hasil</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    margin: 0; padding: 20px;
+    background: #f5f7fa; color: #333;
+  }
+  h1 { font-size: 1.4rem; margin: 0 0 6px; }
+  .container { max-width: 1300px; margin: 0 auto; }
+  .card {
+    background: #fff; border-radius: 10px;
+    padding: 18px 20px; margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .card h2 {
+    font-size: 1.05rem; margin: 0 0 12px;
+    border-bottom: 2px solid #e0e6ed; padding-bottom: 8px;
+  }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 12px; align-items: center;
+  }
+  button {
+    background: #4a7cf7; color: #fff; border: none;
+    padding: 8px 14px; border-radius: 6px; cursor: pointer;
+    font-size: 0.88rem; transition: 0.2s;
+  }
+  button:hover { background: #3a63d0; }
+  button.green { background: #2bb673; }
+  button.green:hover { background: #229558; }
+  button.gray { background: #888; }
+  button.gray:hover { background: #666; }
+  button.red { background: #e05252; }
+  button.red:hover { background: #c04040; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .hint { font-size: 0.8rem; color: #777; margin: 4px 0 10px; }
+  .table-wrap {
+    overflow: auto; max-height: 420px;
+    border: 1px solid #e0e6ed; border-radius: 6px;
+  }
+  table { border-collapse: collapse; width: 100%; font-size: 0.83rem; }
+  th, td {
+    border: 1px solid #e0e6ed; padding: 5px 8px;
+    text-align: left; white-space: nowrap;
+  }
+  th { background: #f0f4ff; position: sticky; top: 0; z-index: 1; }
+  tr:nth-child(even) td { background: #fafbfd; }
+  td[contenteditable="true"]:focus {
+    outline: 2px solid #4a7cf7; background: #fffbe6;
+  }
+  .badge {
+    display: inline-block; background: #e6f7ee; color: #1e8c56;
+    padding: 2px 9px; border-radius: 12px; font-size: 0.75rem;
+  }
+  .empty { text-align: center; color: #999; padding: 28px; }
+  .status { font-size: 0.83rem; color: #666; margin-top: 8px; }
+  .status.error { color: #c04040; }
+  .status.ok { color: #1e8c56; }
+  .spinner {
+    display: inline-block; width: 14px; height: 14px;
+    border: 2px solid #ddd; border-top-color: #4a7cf7;
+    border-radius: 50%; animation: spin 0.8s linear infinite;
+    vertical-align: middle; margin-right: 6px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .phone-col-highlight { background: #fff7d6 !important; }
+</style>
 </head>
 <body>
-
-<header>
-  <h1>☕ Direktori Cafe & Resto Yogyakarta</h1>
-  <p>Kelola URL & tampilkan data dari sheet Hasil · hanya yang punya nomor HP</p>
-</header>
-
 <div class="container">
+  <h1>📊 Editor Sheet InputURL & Viewer Hasil</h1>
+  <p class="hint">
+    Data tersimpan di Google Spreadsheet. Edit formula di spreadsheet secara manual,
+    lalu klik <em>Refresh</em> di sini untuk melihat hasil terbaru.
+  </p>
 
-  <!-- ===== KELOLA imputURL ===== -->
-  <section class="panel">
-    <h2>📥 Kelola URL (sheet <code>imputURL</code>)</h2>
-    <div class="url-bar">
-      <input id="newUrl" type="url" placeholder="https://www.google.com/maps/search/...">
-      <button id="addBtn" class="btn-open">➕ Tambah URL</button>
-    </div>
-    <div id="urlList" class="url-list">
-      <div class="muted">Memuat URL...</div>
-    </div>
-  </section>
-
-  <!-- ===== HASIL ===== -->
-  <section class="panel">
-    <h2>📊 Data dari sheet <code>Hasil</code></h2>
+  <!-- ============ INPUTURL ============ -->
+  <div class="card">
+    <h2>1️⃣ Sheet InputURL — Edit & Simpan ke Spreadsheet</h2>
     <div class="toolbar">
-      <input id="search" type="search" placeholder="🔍 Cari nama / nomor / website...">
-      <button id="downloadCsvBtn"  class="btn-download btn-csv">⬇️ CSV</button>
-      <button id="downloadXlsxBtn" class="btn-download btn-xlsx">⬇️ Excel</button>
+      <button id="btnLoadInput">🔄 Load / Refresh InputURL</button>
+      <button class="green" id="btnSaveInput">💾 Simpan ke Spreadsheet</button>
+      <button class="gray" id="btnAddRow">➕ Tambah Baris</button>
+      <button class="gray" id="btnAddCol">➕ Tambah Kolom</button>
+      <button class="red" id="btnClearInput">🗑️ Kosongkan</button>
     </div>
-    <div class="stats">
-      <span>Menampilkan <b id="shown">0</b> dari <b id="total">0</b> tempat (hanya nomor HP)</span>
+    <div class="hint">
+      Klik sel untuk mengedit. Perubahan hanya tersimpan setelah tombol
+      <strong>Simpan ke Spreadsheet</strong> ditekan.
     </div>
-  </section>
+    <div class="table-wrap">
+      <table id="inputTable">
+        <thead></thead><tbody></tbody>
+      </table>
+      <div class="empty" id="inputEmpty">Klik <em>Load / Refresh InputURL</em> untuk memuat data.</div>
+    </div>
+    <div class="status" id="inputStatus"></div>
+  </div>
 
-  <div id="loading" class="loading">⏳ Memuat data...</div>
-  <div id="grid" class="grid"></div>
-  <div id="empty" class="empty" hidden>Tidak ada hasil yang cocok 😔</div>
+  <!-- ============ HASIL ============ -->
+  <div class="card">
+    <h2>2️⃣ Sheet Hasil — Hanya Baris dengan Phone Number</h2>
+    <div class="toolbar">
+      <button id="btnLoadHasil">🔄 Load / Refresh Hasil</button>
+      <button class="green" id="btnDownloadExcel">⬇️ Unduh Excel</button>
+      <button class="green" id="btnDownloadCSV">⬇️ Unduh CSV</button>
+      <span class="badge" id="hasilCount">0 baris</span>
+    </div>
+    <div class="hint">
+      Data diambil dari sheet <code>Hasil</code>, difilter otomatis berdasarkan
+      kolom <code>phone_number</code>. Formula di spreadsheet
+      <strong>tidak diubah</strong> oleh aplikasi ini.
+    </div>
+    <div class="table-wrap">
+      <table id="hasilTable">
+        <thead></thead><tbody></tbody>
+      </table>
+      <div class="empty" id="hasilEmpty">Klik <em>Load / Refresh Hasil</em> untuk memuat data.</div>
+    </div>
+    <div class="status" id="hasilStatus"></div>
+  </div>
 </div>
 
-<footer>Data live dari Google Sheets · Yogyakarta</footer>
-<div class="toast" id="toast"></div>
+<script>
+/* ============================================================
+   ⚠️ GANTI DENGAN URL WEB APP APPS SCRIPT ANDA
+   Format: https://script.google.com/macros/s/XXXXX/exec
+============================================================ */
+const API_URL = 'https://script.google.com/macros/s/AKfycbym2r1hEvEezIhQ8JGFIEbL7hWcMPxS5WHPxO4QhLGlMBVzyeHWcs6YE687dIgOrIc/exec';
 
-<script src="app.js"></script>
+/* ============================================================
+   API HELPER — pengganti google.script.run
+============================================================ */
+async function callAPI(action, payload) {
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    // text/plain menghindari preflight CORS
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: action, payload: payload }),
+    redirect: 'follow'
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const json = await res.json();
+  if (!json.ok) throw new Error(json.error || 'Unknown error');
+  return json.data;
+}
+
+/* ============================================================
+   STATE
+============================================================ */
+let inputHeaders = [];
+let inputRows = [];
+let hasilHeaders = [];
+let hasilRows = [];
+let hasilPhoneCol = -1;
+
+/* ============================================================
+   UTIL
+============================================================ */
+function setStatus(id, msg, type) {
+  const el = document.getElementById(id);
+  el.className = 'status' + (type ? ' ' + type : '');
+  el.innerHTML = msg;
+}
+function spinner(msg) { return '<span class="spinner"></span>' + msg; }
+function cellText(v) { return v === null || v === undefined ? '' : String(v); }
+
+/* ============================================================
+   RENDER INPUTURL
+============================================================ */
+function renderInput() {
+  const thead = document.querySelector('#inputTable thead');
+  const tbody = document.querySelector('#inputTable tbody');
+  const empty = document.getElementById('inputEmpty');
+  thead.innerHTML = '';
+  tbody.innerHTML = '';
+
+  if (!inputHeaders.length && !inputRows.length) {
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  const trh = document.createElement('tr');
+  inputHeaders.forEach((h, ci) => {
+    const th = document.createElement('th');
+    th.textContent = h || ('Kolom ' + (ci + 1));
+    trh.appendChild(th);
+  });
+  const thAksi = document.createElement('th');
+  thAksi.textContent = 'Aksi';
+  trh.appendChild(thAksi);
+  thead.appendChild(trh);
+
+  inputRows.forEach((row, ri) => {
+    const tr = document.createElement('tr');
+    inputHeaders.forEach((_, ci) => {
+      const td = document.createElement('td');
+      td.contentEditable = 'true';
+      td.textContent = cellText(row[ci]);
+      td.addEventListener('blur', () => {
+        inputRows[ri][ci] = td.textContent;
+      });
+      tr.appendChild(td);
+    });
+    const tdAksi = document.createElement('td');
+    const btn = document.createElement('button');
+    btn.textContent = '🗑️';
+    btn.className = 'red';
+    btn.style.padding = '2px 8px';
+    btn.onclick = () => { inputRows.splice(ri, 1); renderInput(); };
+    tdAksi.appendChild(btn);
+    tr.appendChild(tdAksi);
+    tbody.appendChild(tr);
+  });
+
+  setStatus('inputStatus',
+    `Total: ${inputRows.length} baris × ${inputHeaders.length} kolom.`);
+}
+
+/* ============================================================
+   LOAD INPUT
+============================================================ */
+document.getElementById('btnLoadInput').onclick = async () => {
+  setStatus('inputStatus', spinner('Memuat InputURL...'));
+  try {
+    const res = await callAPI('getInputData');
+    inputHeaders = res.headers || [];
+    inputRows = (res.rows || []).map(r => r.slice());
+    if (inputHeaders.length) {
+      inputRows = inputRows.map(r => {
+        const out = [];
+        for (let i = 0; i < inputHeaders.length; i++) out.push(r[i] != null ? r[i] : '');
+        return out;
+      });
+    }
+    renderInput();
+    setStatus('inputStatus',
+      `✅ Dimuat dari sheet <b>${res.sheetName || 'InputURL'}</b> — ${inputRows.length} baris.`,
+      'ok');
+  } catch (err) {
+    setStatus('inputStatus', '❌ Gagal memuat: ' + err.message, 'error');
+  }
+};
+
+/* ============================================================
+   SAVE INPUT
+============================================================ */
+document.getElementById('btnSaveInput').onclick = async () => {
+  if (!inputHeaders.length) {
+    alert('Tidak ada data. Load terlebih dahulu atau tambah kolom.');
+    return;
+  }
+  const payload = [inputHeaders.slice()].concat(
+    inputRows.map(r => {
+      const out = [];
+      for (let i = 0; i < inputHeaders.length; i++) out.push(r[i] != null ? r[i] : '');
+      return out;
+    })
+  );
+  setStatus('inputStatus', spinner('Menyimpan ke spreadsheet...'));
+  try {
+    const res = await callAPI('saveInputData', payload);
+    setStatus('inputStatus',
+      `✅ Tersimpan ke spreadsheet. ${res.savedRows} baris × ${res.savedCols} kolom.`, 'ok');
+  } catch (err) {
+    setStatus('inputStatus', '❌ Gagal menyimpan: ' + err.message, 'error');
+  }
+};
+
+/* ============================================================
+   ADD ROW / COL / CLEAR
+============================================================ */
+document.getElementById('btnAddRow').onclick = () => {
+  if (!inputHeaders.length) {
+    inputHeaders = ['URL', 'Phone Number', 'Nama'];
+  }
+  inputRows.push(inputHeaders.map(() => ''));
+  renderInput();
+};
+
+document.getElementById('btnAddCol').onclick = () => {
+  const name = prompt('Nama kolom baru:', 'Kolom' + (inputHeaders.length + 1));
+  if (!name) return;
+  inputHeaders.push(name);
+  inputRows.forEach(r => r.push(''));
+  renderInput();
+};
+
+document.getElementById('btnClearInput').onclick = () => {
+  if (!confirm('Kosongkan semua baris di tabel? (Belum tersimpan sampai klik Simpan)')) return;
+  inputRows = [];
+  renderInput();
+};
+
+/* ============================================================
+   RENDER HASIL
+============================================================ */
+function renderHasil() {
+  const thead = document.querySelector('#hasilTable thead');
+  const tbody = document.querySelector('#hasilTable tbody');
+  const empty = document.getElementById('hasilEmpty');
+  thead.innerHTML = '';
+  tbody.innerHTML = '';
+
+  document.getElementById('hasilCount').textContent = hasilRows.length + ' baris';
+
+  if (!hasilRows.length) {
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  const trh = document.createElement('tr');
+  hasilHeaders.forEach((h, ci) => {
+    const th = document.createElement('th');
+    th.textContent = h || ('Kolom ' + (ci + 1));
+    if (ci === hasilPhoneCol) th.classList.add('phone-col-highlight');
+    trh.appendChild(th);
+  });
+  thead.appendChild(trh);
+
+  hasilRows.forEach(row => {
+    const tr = document.createElement('tr');
+    hasilHeaders.forEach((_, ci) => {
+      const td = document.createElement('td');
+      td.textContent = cellText(row[ci]);
+      if (ci === hasilPhoneCol) td.classList.add('phone-col-highlight');
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+/* ============================================================
+   LOAD HASIL
+============================================================ */
+document.getElementById('btnLoadHasil').onclick = async () => {
+  setStatus('hasilStatus', spinner('Membaca ulang spreadsheet & formula...'));
+  try {
+    // 1) recalc dulu
+    try { await callAPI('recalcSpreadsheet'); } catch (e) { /* lanjut saja */ }
+    // 2) ambil data
+    const res = await callAPI('getHasilData');
+    hasilHeaders = res.headers || [];
+    hasilRows = res.rows || [];
+    hasilPhoneCol = res.phoneCol;
+    renderHasil();
+
+    if (res.phoneCol === -1) {
+      setStatus('hasilStatus',
+        `⚠️ Kolom phone tidak terdeteksi. Header: ${hasilHeaders.join(', ') || '(kosong)'}`,
+        'error');
+    } else {
+      setStatus('hasilStatus',
+        `✅ ${hasilRows.length} dari ${res.totalRows} baris memiliki ` +
+        `<b>${res.phoneColName}</b>.`, 'ok');
+    }
+  } catch (err) {
+    setStatus('hasilStatus', '❌ Gagal memuat: ' + err.message, 'error');
+  }
+};
+
+/* ============================================================
+   DOWNLOAD — Excel & CSV
+============================================================ */
+function rowsToAOA() {
+  const aoa = [hasilHeaders.slice()];
+  hasilRows.forEach(r => {
+    const out = [];
+    for (let i = 0; i < hasilHeaders.length; i++) out.push(r[i] != null ? r[i] : '');
+    aoa.push(out);
+  });
+  return aoa;
+}
+
+function escapeCSV(v) {
+  const s = v == null ? '' : String(v);
+  if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+
+document.getElementById('btnDownloadCSV').onclick = () => {
+  if (!hasilRows.length) { alert('Tidak ada data.'); return; }
+  const aoa = rowsToAOA();
+  const csv = aoa.map(r => r.map(escapeCSV).join(',')).join('\r\n');
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'Hasil_PhoneOnly_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+document.getElementById('btnDownloadExcel').onclick = () => {
+  if (!hasilRows.length) { alert('Tidak ada data.'); return; }
+  const aoa = rowsToAOA();
+  const esc = s => String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+  let xml = '<?xml version="1.0"?>\n' +
+    '<?mso-application progid="Excel.Sheet"?>\n' +
+    '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"\n' +
+    ' xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">\n' +
+    '<Worksheet ss:Name="Hasil"><Table>\n';
+  aoa.forEach(row => {
+    xml += '<Row>';
+    row.forEach(cell => {
+      xml += '<Cell><Data ss:Type="String">' + esc(cell) + '</Data></Cell>';
+    });
+    xml += '</Row>\n';
+  });
+  xml += '</Table></Worksheet></Workbook>';
+  const blob = new Blob([xml], { type: 'application/vnd.ms-excel' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'Hasil_PhoneOnly_' + new Date().toISOString().slice(0,10) + '.xls';
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+/* ============================================================
+   AUTO LOAD saat halaman dibuka
+============================================================ */
+window.addEventListener('load', () => {
+  document.getElementById('btnLoadInput').click();
+});
+</script>
 </body>
 </html>
