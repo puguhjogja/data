@@ -5,33 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Direktori Cafe Yogyakarta</title>
 <link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
 
 <header>
   <h1>☕ Direktori Cafe & Resto Yogyakarta</h1>
-  <p>Hanya menampilkan tempat yang punya nomor HP</p>
+  <p>Kelola URL & tampilkan data dari sheet Hasil · hanya yang punya nomor HP</p>
 </header>
 
-<div class="url-bar">
-  <input id="urlInput" type="url" placeholder="Tempel URL Google Maps / link di sini...">
-  <button id="urlBtn" class="btn-open">Buka URL</button>
-  <button id="copyBtn" class="btn-copy">📋 Salin URL</button>
-  <button id="resetBtn" class="btn-reset">🔄 Reset</button>
-</div>
-<div class="url-preview" id="urlPreview"></div>
-
 <div class="container">
-  <div class="toolbar">
-    <input id="search" type="search" placeholder="🔍 Cari nama / nomor / website...">
-    <button id="downloadBtn" class="btn-download">⬇️ Download CSV</button>
-  </div>
 
-  <div class="stats">
-    <span>Menampilkan <b id="shown">0</b> dari <b id="total">0</b> tempat (yang punya nomor HP)</span>
-  </div>
+  <!-- ===== KELOLA imputURL ===== -->
+  <section class="panel">
+    <h2>📥 Kelola URL (sheet <code>imputURL</code>)</h2>
+    <div class="url-bar">
+      <input id="newUrl" type="url" placeholder="https://www.google.com/maps/search/...">
+      <button id="addBtn" class="btn-open">➕ Tambah URL</button>
+    </div>
+    <div id="urlList" class="url-list">
+      <div class="muted">Memuat URL...</div>
+    </div>
+  </section>
 
-  <div id="loading" class="loading">⏳ Memuat data dari spreadsheet...</div>
+  <!-- ===== HASIL ===== -->
+  <section class="panel">
+    <h2>📊 Data dari sheet <code>Hasil</code></h2>
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="🔍 Cari nama / nomor / website...">
+      <button id="downloadCsvBtn"  class="btn-download btn-csv">⬇️ CSV</button>
+      <button id="downloadXlsxBtn" class="btn-download btn-xlsx">⬇️ Excel</button>
+    </div>
+    <div class="stats">
+      <span>Menampilkan <b id="shown">0</b> dari <b id="total">0</b> tempat (hanya nomor HP)</span>
+    </div>
+  </section>
+
+  <div id="loading" class="loading">⏳ Memuat data...</div>
   <div id="grid" class="grid"></div>
   <div id="empty" class="empty" hidden>Tidak ada hasil yang cocok 😔</div>
 </div>
