@@ -1,74 +1,143 @@
-// ====== KONFIGURASI: ganti dengan URL Apps Script kamu ======
-const API_URL = 'https://script.google.com/macros/s/AKfycbyCrt8ouAe4PR7embuynTExP0EKYueBpaQN6z8T_EjNZMqpiKpYBkqB_R-xYHP4eEWxbQ/exec';
+/* ============================================================
+ *  DIREKTORI CAFE — FRONTEND
+ *  Ganti API_URL dengan URL Web App Apps Script kamu.
+ * ============================================================ */
 
+const API_URL = 'https://script.google.com/macros/s/AKfycbzVkMKX64eMjPyNFaXCrU4Nf2WCZ_RyzZYwh-NvGTlOlE_FZeglhs9xOlFOKqdA_P0K/exec';
+
+let URLS = [];
 let PLACES = [];
-let DEFAULT_URL = '';
 let CURRENT_LIST = [];
 
-// ====== FETCH DATA ======
+/* ================= API HELPER ================= */
+async function apiGet(action){
+  const res = await fetch(`${API_URL}?action=${encodeURIComponent(action)}`, {
+    method:'GET', redirect:'follow'
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const data = await res.json();
+  if (data.error) throw new Error(data.error);
+  return data;
+}
+async function apiPost(payload){
+  const res = await fetch(API_URL, {
+    method:'POST', redirect:'follow',
+    headers:{ 'Content-Type':'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const data = await res.json();
+  if (data.error) throw new Error(data.error);
+  return data;
+}
+
+/* ================= FILTER NOMOR HP ================= */
+// Hanya terima: +62 8xx, 08xx, 628xx (min 9 digit setelah kode)
+function isHandphone(phone){
+  if (!phone) return false;
+  const digits = String(phone).replace(/[^\d+]/g,'');
+  return /^(\+?62|0)8\d{7,}$/.test(digits);
+}
+
+/* ================= LOAD DATA ================= */
 async function loadData(){
+  setLoading(true);
+  document.getElementById('loading').textContent = '⏳ Memuat data...';
   try {
-    const res = await fetch(API_URL, { method: 'GET', redirect: 'follow' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    init(data);
+    const data = await apiGet('getData');
+    URLS = data.urls || [];
+
+    const h = (data.headers || []).map(x => String(x).toLowerCase());
+    const iName  = h.findIndex(x => x.includes('name'));
+    const iPhone = h.findIndex(x => x.includes('phone') || x.includes('telp') || x.includes('hp'));
+    const iWeb   = h.findIndex(x => x.includes('website') || x.includes('web'));
+
+    PLACES = (data.rows || []).map(r => ({
+      name:    String(r[iName  >= 0 ? iName  : 0] || '').trim(),
+      phone:   String(r[iPhone >= 0 ? iPhone : 1] || '').trim(),
+      website: String(r[iWeb   >= 0 ? iWeb   : 2] || '').trim()
+    }))
+    // ✅ hanya nomor HP
+    .filter(p => p.name && isHandphone(p.phone));
+
+    document.getElementById('total').textContent = PLACES.length;
+    renderUrlList();
+    render();
   } catch(err){
-    document.getElementById('loading').textContent =
-      '❌ Gagal memuat data: ' + err.message;
-    console.error(err);
+    document.getElementById('loading').textContent = '❌ ' + err.message;
+  } finally {
+    setLoading(false);
   }
 }
-
-function init(data){
-  document.getElementById('loading').hidden = true;
-  DEFAULT_URL = data.defaultUrl || '';
-  document.getElementById('urlInput').value = DEFAULT_URL;
-
-  const h = data.headers.map(x => String(x).toLowerCase());
-  const iName = h.findIndex(x => x.includes('name'));
-  const iPhone = h.findIndex(x => x.includes('phone'));
-  const iWeb  = h.findIndex(x => x.includes('website') || x.includes('web'));
-
-  PLACES = data.rows.map(r => ({
-    name:    String(r[iName >= 0 ? iName : 0] || '').trim(),
-    phone:   String(r[iPhone >= 0 ? iPhone : 1] || '').trim(),
-    website: String(r[iWeb  >= 0 ? iWeb  : 2] || '').trim()
-  }))
-  // ✅ hanya yang punya nomor HP
-  .filter(p => p.name && p.phone);
-
-  document.getElementById('total').textContent = PLACES.length;
-  renderUrlPreview();
-  render();
+function setLoading(on){
+  document.getElementById('loading').hidden = !on;
 }
 
-function normalizeUrl(url){
-  if (!url) return '';
-  if (/^https?:\/\//i.test(url)) return url;
-  return 'https://' + url;
+/* ================= RENDER URL LIST ================= */
+function renderUrlList(){
+  const wrap = document.getElementById('urlList');
+  if (!URLS.length){
+    wrap.innerHTML = '<div class="muted">Belum ada URL. Tambahkan di atas.</div>';
+    return;
+  }
+  wrap.innerHTML = URLS.map(item => `
+    <div class="url-row" data-row="${item.row}">
+      <span class="row-badge">Baris ${item.row}</span>
+      <a class="url-link" href="${item.url}" target="_blank" rel="noopener">${escapeHtml(item.url)}</a>
+      <button class="btn-edit" data-row="${item.row}" data-url="${escapeAttr(item.url)}">✏️ Edit</button>
+      <button class="btn-del"  data-row="${item.row}">🗑️ Hapus</button>
+    </div>
+  `).join('');
+
+  wrap.querySelectorAll('.btn-edit').forEach(b => {
+    b.onclick = () => {
+      const row = Number(b.dataset.row);
+      const old = b.dataset.url;
+      const val = prompt('Edit URL (baris ' + row + '):', old);
+      if (val == null) return;
+      if (!/^https?:\/\//i.test(val.trim())) return showToast('⚠️ URL harus http/https');
+      updateUrl(row, val.trim());
+    };
+  });
+  wrap.querySelectorAll('.btn-del').forEach(b => {
+    b.onclick = () => {
+      const row = Number(b.dataset.row);
+      if (!confirm('Hapus URL di baris ' + row + '?')) return;
+      deleteUrl(row);
+    };
+  });
 }
 
-function renderUrlPreview(){
-  const val = document.getElementById('urlInput').value.trim();
-  const prev = document.getElementById('urlPreview');
-  if (!val){ prev.innerHTML=''; return; }
-  const valid = /^https?:\/\//i.test(val);
-  prev.innerHTML = valid
-    ? `URL aktif: <a href="${val}" target="_blank" rel="noopener">${val}</a>`
-    : `⚠️ URL tidak valid (harus diawali http:// atau https://)`;
+/* ================= CRUD URL ================= */
+async function addUrl(){
+  const inp = document.getElementById('newUrl');
+  const val = inp.value.trim();
+  if (!/^https?:\/\//i.test(val)) return showToast('⚠️ URL harus http/https');
+  try {
+    await apiPost({ action:'addUrl', url: val });
+    inp.value = '';
+    showToast('✅ URL ditambahkan');
+    await loadData();
+  } catch(e){ showToast('❌ ' + e.message); }
+}
+async function updateUrl(row, url){
+  try {
+    await apiPost({ action:'updateUrl', row, url });
+    showToast('✅ URL diperbarui');
+    await loadData();
+  } catch(e){ showToast('❌ ' + e.message); }
+}
+async function deleteUrl(row){
+  try {
+    await apiPost({ action:'deleteUrl', row });
+    showToast('🗑️ URL dihapus');
+    await loadData();
+  } catch(e){ showToast('❌ ' + e.message); }
 }
 
-function showToast(msg){
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(t._timer);
-  t._timer = setTimeout(() => t.classList.remove('show'), 1800);
-}
-
+/* ================= RENDER KARTU ================= */
 function render(){
   const q = document.getElementById('search').value.toLowerCase().trim();
-
   CURRENT_LIST = PLACES.filter(p => {
     if (!q) return true;
     return (p.name + ' ' + p.phone + ' ' + p.website).toLowerCase().includes(q);
@@ -94,81 +163,74 @@ function render(){
   }).join('');
 }
 
+/* ================= DOWNLOAD CSV ================= */
+function downloadCSV(){
+  if (!CURRENT_LIST.length){ showToast('⚠️ Tidak ada data'); return; }
+  const esc = v => {
+    const s = String(v == null ? '' : v);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+  };
+  const lines = ['Name,Phone_Number,website'];
+  CURRENT_LIST.forEach(p => {
+    lines.push([esc(p.name), esc(p.phone), esc(p.website)].join(','));
+  });
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type:'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `cafe-yogyakarta-${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast(`⬇️ CSV: ${CURRENT_LIST.length} data`);
+}
+
+/* ================= DOWNLOAD EXCEL (.xlsx) ================= */
+function downloadXLSX(){
+  if (!CURRENT_LIST.length){ showToast('⚠️ Tidak ada data'); return; }
+  if (typeof XLSX === 'undefined') return showToast('❌ Library Excel belum termuat');
+
+  const data = CURRENT_LIST.map(p => ({
+    Name: p.name,
+    Phone_Number: p.phone,
+    website: p.website
+  }));
+  const ws = XLSX.utils.json_to_sheet(data, { header:['Name','Phone_Number','website'] });
+  ws['!cols'] = [{ wch: 40 }, { wch: 22 }, { wch: 45 }];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Cafe');
+  XLSX.writeFile(wb, `cafe-yogyakarta-${new Date().toISOString().slice(0,10)}.xlsx`);
+  showToast(`⬇️ Excel: ${CURRENT_LIST.length} data`);
+}
+
+/* ================= UTIL ================= */
+function normalizeUrl(u){
+  if (!u) return '';
+  return /^https?:\/\//i.test(u) ? u : 'https://' + u;
+}
 function escapeHtml(s){
   return String(s).replace(/[&<>"']/g, c => ({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
   }[c]));
 }
+function escapeAttr(s){ return escapeHtml(s); }
 
-// ====== DOWNLOAD CSV ======
-function downloadCSV(){
-  if (!CURRENT_LIST.length){ showToast('⚠️ Tidak ada data untuk diunduh'); return; }
-
-  const headers = ['Name','Phone_Number','website'];
-  const escapeCSV = v => {
-    const s = String(v == null ? '' : v);
-    return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
-  };
-
-  const lines = [headers.join(',')];
-  CURRENT_LIST.forEach(p => {
-    lines.push([escapeCSV(p.name), escapeCSV(p.phone), escapeCSV(p.website)].join(','));
-  });
-
-  const csv = '\uFEFF' + lines.join('\r\n');
-  const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
-  const url  = URL.createObjectURL(blob);
-
-  const a = document.createElement('a');
-  const ts = new Date().toISOString().slice(0,10);
-  a.href = url;
-  a.download = `cafe-yogyakarta-${ts}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-
-  showToast(`⬇️ ${CURRENT_LIST.length} data diunduh`);
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 1800);
 }
 
-// ====== EVENT ======
-document.getElementById('urlInput').addEventListener('input', renderUrlPreview);
-
-document.getElementById('urlBtn').addEventListener('click', () => {
-  const val = document.getElementById('urlInput').value.trim();
-  if (/^https?:\/\//i.test(val)) window.open(val, '_blank', 'noopener');
-  else showToast('⚠️ URL harus diawali http:// atau https://');
+/* ================= EVENT ================= */
+document.getElementById('addBtn').addEventListener('click', addUrl);
+document.getElementById('newUrl').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addUrl();
 });
-
-document.getElementById('copyBtn').addEventListener('click', async () => {
-  const val = document.getElementById('urlInput').value.trim();
-  if (!val){ showToast('⚠️ Tidak ada URL untuk disalin'); return; }
-  const btn = document.getElementById('copyBtn');
-  try {
-    await navigator.clipboard.writeText(val);
-    const orig = btn.textContent;
-    btn.textContent = '✅ Tersalin!';
-    btn.classList.add('copied');
-    showToast('📋 URL berhasil disalin');
-    setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1600);
-  } catch(e){
-    const ta = document.createElement('textarea');
-    ta.value = val; ta.style.position='fixed'; ta.style.opacity='0';
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); showToast('📋 URL berhasil disalin'); }
-    catch(_) { showToast('❌ Gagal menyalin'); }
-    document.body.removeChild(ta);
-  }
-});
-
-document.getElementById('resetBtn').addEventListener('click', () => {
-  document.getElementById('urlInput').value = DEFAULT_URL;
-  renderUrlPreview();
-  showToast('🔄 URL direset ke awal');
-});
-
 document.getElementById('search').addEventListener('input', render);
-document.getElementById('downloadBtn').addEventListener('click', downloadCSV);
+document.getElementById('downloadCsvBtn').addEventListener('click', downloadCSV);
+document.getElementById('downloadXlsxBtn').addEventListener('click', downloadXLSX);
 
-// ====== START ======
+/* ================= START ================= */
 loadData();
