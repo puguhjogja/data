@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Direktori Cafe Yogyakarta</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <h1>☕ Direktori Cafe & Resto Yogyakarta</h1>
+  <p>Hanya menampilkan tempat yang punya nomor HP</p>
+</header>
+
+<div class="url-bar">
+  <input id="urlInput" type="url" placeholder="Tempel URL Google Maps / link di sini...">
+  <button id="urlBtn" class="btn-open">Buka URL</button>
+  <button id="copyBtn" class="btn-copy">📋 Salin URL</button>
+  <button id="resetBtn" class="btn-reset">🔄 Reset</button>
+</div>
+<div class="url-preview" id="urlPreview"></div>
+
+<div class="container">
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="🔍 Cari nama / nomor / website...">
+    <button id="downloadBtn" class="btn-download">⬇️ Download CSV</button>
+  </div>
+
+  <div class="stats">
+    <span>Menampilkan <b id="shown">0</b> dari <b id="total">0</b> tempat (yang punya nomor HP)</span>
+  </div>
+
+  <div id="loading" class="loading">⏳ Memuat data dari spreadsheet...</div>
+  <div id="grid" class="grid"></div>
+  <div id="empty" class="empty" hidden>Tidak ada hasil yang cocok 😔</div>
+</div>
+
+<footer>Data live dari Google Sheets · Yogyakarta</footer>
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
