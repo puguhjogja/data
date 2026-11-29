@@ -1,5 +1,5 @@
 // ====== KONFIGURASI: ganti dengan URL Apps Script kamu ======
-const API_URL = 'https://script.google.com/macros/s/GANTI_DENGAN_DEPLOYMENT_ID/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbyCrt8ouAe4PR7embuynTExP0EKYueBpaQN6z8T_EjNZMqpiKpYBkqB_R-xYHP4eEWxbQ/exec';
 
 let PLACES = [];
 let DEFAULT_URL = '';
