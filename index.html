@@ -48,7 +48,6 @@
   .btn-primary { background: #1a73e8; color: #fff; }
   .btn-success { background: #0f9d58; color: #fff; }
   .btn-warning { background: #f4b400; color: #fff; }
-  .btn-danger  { background: #db4437; color: #fff; }
   .btn-sm { padding: 6px 12px; font-size: 12px; }
   
   table {
@@ -97,13 +96,6 @@
     width: 100%;
     margin-bottom: 12px;
   }
-  .edit-input {
-    width: 100%;
-    padding: 6px 10px;
-    border: 1px solid #1a73e8;
-    border-radius: 4px;
-    font-size: 13px;
-  }
   .badge {
     display: inline-block;
     background: #e8f0fe;
@@ -113,13 +105,26 @@
     font-size: 11px;
     font-weight: 600;
   }
-  .badge-cell {
-    background: #f1f3f4;
-    color: #333;
-    padding: 2px 6px;
-    border-radius: 4px;
+  .cell-label {
+    display: inline-block;
+    background: #fef7e0;
+    color: #b26a00;
+    padding: 4px 10px;
+    border-radius: 6px;
     font-family: monospace;
-    font-size: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    border: 1px solid #f4d47c;
+  }
+  .current-value {
+    background: #f8fafc;
+    border: 1px solid #eef1f5;
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-family: monospace;
+    font-size: 13px;
+    word-break: break-all;
+    color: #333;
   }
   .loading {
     display: inline-block;
@@ -135,6 +140,15 @@
   .phone { color: #0f9d58; font-weight: 600; }
   a { color: #1a73e8; text-decoration: none; }
   a:hover { text-decoration: underline; }
+  .info-box {
+    background: #e8f0fe;
+    border-left: 4px solid #1a73e8;
+    padding: 10px 14px;
+    border-radius: 4px;
+    font-size: 13px;
+    color: #174ea6;
+    margin-bottom: 14px;
+  }
 </style>
 </head>
 <body>
@@ -142,32 +156,31 @@
 
   <h1>📋 Data Manager</h1>
 
-  <!-- ============ BAGIAN 1: INPUT URL ============ -->
+  <!-- ============ BAGIAN 1: INPUT URL (HANYA CELL A2) ============ -->
   <div class="card">
-    <h2>🔗 Input URL <small>— Sheet "imputURL" kolom A2 ke bawah</small></h2>
-    <div id="statusInput" class="status"></div>
+    <h2>🔗 Input URL <small>— Sheet "imputURL" cell A2 (satu cell)</small></h2>
     
+    <div class="info-box">
+      ℹ️ Aplikasi ini hanya membaca & menulis di <strong>cell A2</strong> pada sheet <code>imputURL</code>. 
+      Data lama di A2 akan <strong>ditimpa</strong> saat Anda menyimpan.
+    </div>
+
+    <div id="statusInput" class="status"></div>
+
+    <!-- Nilai saat ini di A2 -->
+    <div style="margin-bottom: 14px;">
+      <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+        <span class="cell-label">A2</span>
+        <strong style="font-size:13px;">Nilai saat ini:</strong>
+        <button class="btn-warning btn-sm" onclick="loadInputURL()">🔄 Refresh</button>
+      </div>
+      <div id="currentValue" class="current-value">(memuat...)</div>
+    </div>
+
+    <!-- Form edit -->
     <div class="form-row">
-      <input type="text" id="inputURL" placeholder="Masukkan URL... (https://...)" />
-      <button class="btn-primary" id="btnSave" onclick="saveURL()">💾 Simpan</button>
-    </div>
-
-    <div style="margin-top: 8px; display:flex; gap:8px; align-items:center;">
-      <button class="btn-warning btn-sm" onclick="loadInputURL()">🔄 Refresh</button>
-      <span id="countInput" class="badge">0 data</span>
-    </div>
-
-    <div style="margin-top: 16px; overflow-x: auto;">
-      <table id="tableInput">
-        <thead>
-          <tr>
-            <th style="width:90px;">Cell</th>
-            <th>URL</th>
-            <th style="width:170px;">Aksi</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
+      <input type="text" id="inputURL" placeholder="Masukkan URL baru untuk cell A2..." />
+      <button class="btn-primary" id="btnSave" onclick="saveURL()">💾 Simpan ke A2</button>
     </div>
   </div>
 
@@ -207,15 +220,13 @@
 // ============================================
 // ⚠️ GANTI DENGAN URL WEB APP APPS SCRIPT ANDA
 // ============================================
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzBOJsiy_C0FefRE19-bk3MBEN_tljMmb8aTqXrSxQ-DMDHVmOey-zWrrfzDjddmxg-/exec';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz4kHMxniwImy548SSU_aywG9f-EMnoasINb1nZVKDCI_3tmUA9Mffs_4ZHPPPlXjXr/exec';
 
 // ============================================
 // State
 // ============================================
-let inputData = [];
 let hasilData = [];
 let filteredHasil = [];
-let editingRow = null;
 
 // ============================================
 // Helper
@@ -224,7 +235,7 @@ function showStatus(elId, msg, type = 'info') {
   const el = document.getElementById(elId);
   el.textContent = msg;
   el.className = 'status show ' + type;
-  setTimeout(() => { el.classList.remove('show'); }, 4000);
+  setTimeout(() => { el.classList.remove('show'); }, 5000);
 }
 
 function escapeHtml(s) {
@@ -236,58 +247,41 @@ function escapeHtml(s) {
 }
 
 // ============================================
-// LOAD DATA INPUT URL
+// LOAD NILAI CELL A2
 // ============================================
 async function loadInputURL() {
+  const el = document.getElementById('currentValue');
+  el.textContent = '(memuat...)';
+  
   try {
     const res = await fetch(APPS_SCRIPT_URL + '?action=getInputURL');
     const json = await res.json();
     if (json.success) {
-      inputData = json.data || [];
-      renderInputTable();
+      const url = json.data && json.data.url ? json.data.url : '';
+      if (url) {
+        el.innerHTML = escapeHtml(url);
+        el.style.color = '#333';
+      } else {
+        el.innerHTML = '<em style="color:#999;">(cell A2 masih kosong)</em>';
+      }
     } else {
-      showStatus('statusInput', 'Gagal memuat: ' + json.message, 'err');
+      el.innerHTML = '<span style="color:#db4437;">Gagal memuat: ' + escapeHtml(json.message) + '</span>';
     }
   } catch (e) {
-    showStatus('statusInput', 'Error: ' + e.message, 'err');
+    el.innerHTML = '<span style="color:#db4437;">Error: ' + escapeHtml(e.message) + '</span>';
   }
-}
-
-function renderInputTable() {
-  const tbody = document.querySelector('#tableInput tbody');
-  document.getElementById('countInput').textContent = inputData.length + ' data';
-  
-  if (inputData.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="3" class="empty">Belum ada data URL di kolom A</td></tr>';
-    return;
-  }
-  
-  tbody.innerHTML = inputData.map((item) => {
-    const isEditing = editingRow === item.rowNumber;
-    const cellUrl = isEditing
-      ? `<input type="text" class="edit-input" id="edit-${item.rowNumber}" value="${escapeHtml(item.url)}" />`
-      : escapeHtml(item.url);
-    const btnAksi = isEditing
-      ? `<button class="btn-success btn-sm" onclick="saveEdit(${item.rowNumber})">✔ Simpan</button>
-         <button class="btn-danger btn-sm" onclick="cancelEdit()">✖</button>`
-      : `<button class="btn-warning btn-sm" onclick="startEdit(${item.rowNumber})">✏ Edit</button>`;
-    
-    return `<tr>
-      <td><span class="badge-cell">A${item.rowNumber}</span></td>
-      <td>${cellUrl}</td>
-      <td>${btnAksi}</td>
-    </tr>`;
-  }).join('');
 }
 
 // ============================================
-// SIMPAN URL BARU ke A<next>
+// SIMPAN URL BARU ke A2 (overwrite)
 // ============================================
 async function saveURL() {
   const input = document.getElementById('inputURL');
   const url = input.value.trim();
+  
   if (!url) {
     showStatus('statusInput', 'URL tidak boleh kosong!', 'err');
+    input.focus();
     return;
   }
   
@@ -303,7 +297,7 @@ async function saveURL() {
     });
     const json = await res.json();
     if (json.success) {
-      showStatus('statusInput', '✅ ' + json.message + ' (cell A' + json.rowNumber + ')', 'ok');
+      showStatus('statusInput', '✅ ' + json.message, 'ok');
       input.value = '';
       await loadInputURL();
     } else {
@@ -313,49 +307,7 @@ async function saveURL() {
     showStatus('statusInput', 'Error: ' + e.message, 'err');
   } finally {
     btn.disabled = false;
-    btn.innerHTML = '💾 Simpan';
-  }
-}
-
-// ============================================
-// EDIT URL
-// ============================================
-function startEdit(rowNumber) {
-  editingRow = rowNumber;
-  renderInputTable();
-  const inp = document.getElementById('edit-' + rowNumber);
-  if (inp) { inp.focus(); inp.select(); }
-}
-
-function cancelEdit() {
-  editingRow = null;
-  renderInputTable();
-}
-
-async function saveEdit(rowNumber) {
-  const inp = document.getElementById('edit-' + rowNumber);
-  const url = inp ? inp.value.trim() : '';
-  if (!url) {
-    showStatus('statusInput', 'URL tidak boleh kosong!', 'err');
-    return;
-  }
-  
-  try {
-    const res = await fetch(APPS_SCRIPT_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'updateInputURL', data: { rowNumber, url } })
-    });
-    const json = await res.json();
-    if (json.success) {
-      showStatus('statusInput', '✅ ' + json.message, 'ok');
-      editingRow = null;
-      await loadInputURL();
-    } else {
-      showStatus('statusInput', '❌ ' + json.message, 'err');
-    }
-  } catch (e) {
-    showStatus('statusInput', 'Error: ' + e.message, 'err');
+    btn.innerHTML = '💾 Simpan ke A2';
   }
 }
 
