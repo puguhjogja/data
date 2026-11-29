@@ -3,442 +3,427 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Editor imputURL!A2</title>
+<title>Data Manager</title>
 <style>
-  * { box-sizing: border-box; }
-  body { font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; padding: 20px;
-         background: #f5f7fa; color: #333; }
-  h1 { font-size: 1.4rem; margin: 0 0 6px; }
-  .container { max-width: 1100px; margin: 0 auto; }
-  .card { background: #fff; border-radius: 10px; padding: 20px 22px;
-          margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
-  .card h2 { font-size: 1.05rem; margin: 0 0 14px;
-             border-bottom: 2px solid #e0e6ed; padding-bottom: 8px; }
-
-  /* Diagnosa */
-  .diag { background: #f8f9fb; border: 1px solid #e0e6ed; border-radius: 8px;
-          padding: 12px 16px; margin-bottom: 14px; font-size: .85rem; }
-  .diag .row { margin: 4px 0; }
-  .diag .ok   { color: #1e8c56; font-weight: 600; }
-  .diag .bad  { color: #c04040; font-weight: 600; }
-  .diag code  { background: #fff; padding: 2px 6px; border-radius: 4px;
-                border: 1px solid #e0e6ed; font-size: .8rem; }
-  .diag input { width: 100%; padding: 6px 8px; border: 1px solid #cfd6e0;
-                border-radius: 6px; margin-top: 6px; font-family: monospace;
-                font-size: .8rem; }
-
-  /* Kotak A2 */
-  .a2-panel {
-    background: linear-gradient(135deg, #fffbe6 0%, #fff5c4 100%);
-    border: 2px solid #f0c419; border-radius: 10px;
-    padding: 18px 20px; margin-bottom: 8px;
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f4f6f9;
+    color: #333;
+    padding: 20px;
+    line-height: 1.5;
   }
-  .a2-panel label {
-    font-weight: 700; display: block; margin-bottom: 10px;
-    font-size: .95rem; color: #7a5c00;
+  .container { max-width: 1200px; margin: 0 auto; }
+  h1 { font-size: 24px; margin-bottom: 20px; color: #1a73e8; }
+  h2 { font-size: 18px; margin-bottom: 12px; color: #333; }
+  h2 small { font-size: 12px; font-weight: 400; color: #666; margin-left: 6px; }
+  .card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
   }
-  .a2-panel .cell-badge {
-    display: inline-block; background: #f0c419; color: #4a3a00;
-    padding: 2px 10px; border-radius: 4px; font-family: monospace;
-    font-weight: 700; font-size: .85rem; margin-left: 6px;
+  .form-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  input[type="text"] {
+    flex: 1; min-width: 220px;
+    padding: 10px 14px;
+    border: 1px solid #d0d7de;
+    border-radius: 6px;
+    font-size: 14px;
+    transition: border 0.2s;
   }
-  .a2-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
-  .a2-row input[type="text"] {
-    flex: 1; min-width: 240px;
-    padding: 11px 14px; border: 2px solid #e0d18a; border-radius: 8px;
-    font-size: 1rem; font-family: inherit; background: #fff;
-    transition: border-color .2s;
-  }
-  .a2-row input[type="text"]:focus {
-    outline: none; border-color: #f0c419; box-shadow: 0 0 0 3px rgba(240,196,25,.25);
-  }
-  .a2-meta {
-    margin-top: 12px; font-size: .82rem; color: #7a5c00;
-    display: flex; flex-wrap: wrap; gap: 16px;
-  }
-  .a2-meta code {
-    background: #fff; padding: 2px 8px; border-radius: 4px;
-    border: 1px solid #e0d18a; font-size: .8rem;
-  }
-
+  input[type="text"]:focus { outline: none; border-color: #1a73e8; }
   button {
-    background: #4a7cf7; color: #fff; border: none;
-    padding: 10px 16px; border-radius: 6px; cursor: pointer;
-    font-size: .9rem; font-weight: 500; transition: .2s;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
   }
-  button:hover { background: #3a63d0; }
-  button.green { background: #2bb673; } button.green:hover { background: #229558; }
-  button.gray  { background: #888; }    button.gray:hover  { background: #666; }
-  button:disabled { opacity: .5; cursor: not-allowed; }
-
-  .hint { font-size: .8rem; color: #777; margin: 4px 0 10px; }
-  .table-wrap { overflow: auto; max-height: 420px;
-                border: 1px solid #e0e6ed; border-radius: 6px; }
-  table { border-collapse: collapse; width: 100%; font-size: .83rem; }
-  th, td { border: 1px solid #e0e6ed; padding: 5px 8px; text-align: left; white-space: nowrap; }
-  th { background: #f0f4ff; position: sticky; top: 0; z-index: 1; }
-  tr:nth-child(even) td { background: #fafbfd; }
-  .badge { display: inline-block; background: #e6f7ee; color: #1e8c56;
-           padding: 2px 9px; border-radius: 12px; font-size: .75rem; }
-  .empty { text-align: center; color: #999; padding: 28px; }
-  .status { font-size: .83rem; color: #666; margin-top: 12px;
-            padding: 8px 12px; border-radius: 6px; background: #f8f9fb; }
-  .status.error { color: #c04040; background: #fdecec; }
-  .status.ok    { color: #1e8c56; background: #e6f7ee; }
-  .spinner { display: inline-block; width: 14px; height: 14px;
-             border: 2px solid #ddd; border-top-color: #4a7cf7; border-radius: 50%;
-             animation: spin .8s linear infinite; vertical-align: middle; margin-right: 6px; }
+  button:hover { opacity: 0.9; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: #1a73e8; color: #fff; }
+  .btn-success { background: #0f9d58; color: #fff; }
+  .btn-warning { background: #f4b400; color: #fff; }
+  .btn-danger  { background: #db4437; color: #fff; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid #eef1f5;
+    vertical-align: top;
+  }
+  th {
+    background: #f8fafc;
+    font-weight: 600;
+    color: #555;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  tr:hover td { background: #fafbfc; }
+  .empty {
+    text-align: center;
+    padding: 30px;
+    color: #999;
+    font-style: italic;
+  }
+  .status {
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    display: none;
+  }
+  .status.show { display: block; }
+  .status.ok { background: #e6f4ea; color: #0f9d58; }
+  .status.err { background: #fce8e6; color: #db4437; }
+  .status.info { background: #e8f0fe; color: #1a73e8; }
+  
+  .search-box {
+    padding: 10px 14px;
+    border: 1px solid #d0d7de;
+    border-radius: 6px;
+    font-size: 14px;
+    width: 100%;
+    margin-bottom: 12px;
+  }
+  .edit-input {
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid #1a73e8;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+  .badge {
+    display: inline-block;
+    background: #e8f0fe;
+    color: #1a73e8;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge-cell {
+    background: #f1f3f4;
+    color: #333;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 12px;
+  }
+  .loading {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .phone-col-highlight { background: #fff7d6 !important; }
+  .phone { color: #0f9d58; font-weight: 600; }
+  a { color: #1a73e8; text-decoration: none; }
+  a:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
 <div class="container">
-  <h1>📊 Editor Sel <code>imputURL!A2</code></h1>
 
-  <!-- ============ DIAGNOSA ============ -->
+  <h1>📋 Data Manager</h1>
+
+  <!-- ============ BAGIAN 1: INPUT URL ============ -->
   <div class="card">
-    <h2>🔍 Diagnosa Koneksi</h2>
-    <div class="diag" id="diag">
-      <div class="row">1️⃣ API_URL: <code id="diagUrl">-</code></div>
-      <div class="row" id="diagPing">2️⃣ Ping backend: <span class="bad">belum dicek</span></div>
-      <div class="row" id="diagA2">3️⃣ Baca A2: <span class="bad">belum dicek</span></div>
-      <div class="row" style="margin-top:8px">
-        <label style="font-size:.8rem;color:#555">
-          Ganti API_URL jika salah (lalu klik Simpan URL):
-          <input type="text" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
-        </label>
-        <button class="gray" id="btnSaveApiUrl" style="margin-top:6px">💾 Simpan URL</button>
-      </div>
+    <h2>🔗 Input URL <small>— Sheet "imputURL" kolom A2 ke bawah</small></h2>
+    <div id="statusInput" class="status"></div>
+    
+    <div class="form-row">
+      <input type="text" id="inputURL" placeholder="Masukkan URL... (https://...)" />
+      <button class="btn-primary" id="btnSave" onclick="saveURL()">💾 Simpan</button>
+    </div>
+
+    <div style="margin-top: 8px; display:flex; gap:8px; align-items:center;">
+      <button class="btn-warning btn-sm" onclick="loadInputURL()">🔄 Refresh</button>
+      <span id="countInput" class="badge">0 data</span>
+    </div>
+
+    <div style="margin-top: 16px; overflow-x: auto;">
+      <table id="tableInput">
+        <thead>
+          <tr>
+            <th style="width:90px;">Cell</th>
+            <th>URL</th>
+            <th style="width:170px;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
     </div>
   </div>
 
-  <!-- ============ SEL A2 ============ -->
+  <!-- ============ BAGIAN 2: HASIL PENCARIAN ============ -->
   <div class="card">
-    <h2>✏️ Sel A2 — Sheet imputURL</h2>
-    <div class="a2-panel">
-      <label>Nilai Sel <span class="cell-badge">imputURL!A2</span></label>
-      <div class="a2-row">
-        <input type="text" id="a2Input" placeholder="Ketik nilai untuk A2..." autocomplete="off" />
-        <button class="green" id="btnSaveA2">💾 Simpan ke A2</button>
-        <button class="gray" id="btnLoadA2">🔄 Muat Ulang A2</button>
-      </div>
-      <div class="a2-meta" id="a2Meta">
-        <span>Nilai saat ini: <code id="a2Current">-</code></span>
-        <span id="a2FormulaWrap" style="display:none">Formula: <code id="a2Formula">-</code></span>
-      </div>
-      <div class="status" id="a2Status" style="margin-top:12px;display:none"></div>
+    <h2>📞 Hasil Pencarian <small>— hanya yang memiliki Phone_Number</small></h2>
+    <div id="statusHasil" class="status"></div>
+
+    <input type="text" id="searchHasil" class="search-box" 
+           placeholder="🔍 Cari Name, Phone_Number, Website, atau Address_full..." 
+           oninput="filterHasil()" />
+
+    <div style="margin-bottom: 12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <button class="btn-success btn-sm" onclick="loadHasil()">🔄 Refresh Data</button>
+      <span id="countHasil" class="badge">0 data</span>
+    </div>
+
+    <div style="overflow-x: auto;">
+      <table id="tableHasil">
+        <thead>
+          <tr>
+            <th style="width:50px;">#</th>
+            <th>Name</th>
+            <th>Phone_Number</th>
+            <th>Website</th>
+            <th>Address_full</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
     </div>
   </div>
 
-  <!-- ============ HASIL ============ -->
-  <div class="card">
-    <h2>📋 Sheet Hasil — Hanya Baris dengan Phone Number</h2>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center">
-      <button id="btnLoadHasil">🔄 Load / Refresh Hasil</button>
-      <button class="green" id="btnDownloadExcel">⬇️ Unduh Excel</button>
-      <button class="green" id="btnDownloadCSV">⬇️ Unduh CSV</button>
-      <span class="badge" id="hasilCount">0 baris</span>
-    </div>
-    <div class="table-wrap">
-      <table id="hasilTable"><thead></thead><tbody></tbody></table>
-      <div class="empty" id="hasilEmpty">Klik <em>Load / Refresh Hasil</em>.</div>
-    </div>
-    <div class="status" id="hasilStatus" style="display:none"></div>
-  </div>
 </div>
 
 <script>
-/* ============================================================
-   KONFIGURASI API — bisa diubah lewat UI Diagnosa
-============================================================ */
-const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyjE3Kl3FQN9IFobwrZJ6DpT32C_6RZr64TI8a79hAjfWNfOPuQ4E98zt6qeEUuw49_/exec';
-let API_URL = localStorage.getItem('imputURL_api_url') || DEFAULT_API_URL;
+// ============================================
+// ⚠️ GANTI DENGAN URL WEB APP APPS SCRIPT ANDA
+// ============================================
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzBOJsiy_C0FefRE19-bk3MBEN_tljMmb8aTqXrSxQ-DMDHVmOey-zWrrfzDjddmxg-/exec';
 
-function refreshDiagUrl() {
-  document.getElementById('diagUrl').textContent = API_URL;
-  document.getElementById('apiUrlInput').value = API_URL;
+// ============================================
+// State
+// ============================================
+let inputData = [];
+let hasilData = [];
+let filteredHasil = [];
+let editingRow = null;
+
+// ============================================
+// Helper
+// ============================================
+function showStatus(elId, msg, type = 'info') {
+  const el = document.getElementById(elId);
+  el.textContent = msg;
+  el.className = 'status show ' + type;
+  setTimeout(() => { el.classList.remove('show'); }, 4000);
 }
 
-document.getElementById('btnSaveApiUrl').onclick = () => {
-  const v = document.getElementById('apiUrlInput').value.trim();
-  if (!v) return alert('URL kosong.');
-  if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(v)) {
-    if (!confirm('URL tidak sesuai pola /exec. Tetap simpan?')) return;
-  }
-  API_URL = v;
-  localStorage.setItem('imputURL_api_url', v);
-  refreshDiagUrl();
-  runDiagnostics();
-};
-
-/* ============================================================
-   API HELPER — dengan logging ke console
-============================================================ */
-async function callAPI(action, payload) {
-  console.log('[API] →', action, payload);
-  const res = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action, payload }),
-    redirect: 'follow'
-  });
-  console.log('[API] ← HTTP', res.status);
-
-  const text = await res.text();
-  console.log('[API] ← body:', text.slice(0, 500));
-
-  if (text.trim().startsWith('<')) {
-    throw new Error('Server mengembalikan HTML (bukan JSON). ' +
-      'Kemungkinan Web App access BUKAN "Anyone", atau URL salah.');
-  }
-
-  let json;
-  try { json = JSON.parse(text); }
-  catch (e) { throw new Error('JSON parse error: ' + e.message); }
-
-  if (!json.ok) throw new Error(json.error || 'Unknown error');
-  return json.data;
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
-/* ============================================================
-   UTIL
-============================================================ */
-function setStatus(id, msg, type) {
-  const el = document.getElementById(id);
-  el.className = 'status' + (type ? ' ' + type : '');
-  el.innerHTML = msg;
-  el.style.display = 'block';
-}
-function spinner(msg) { return '<span class="spinner"></span>' + msg; }
-function cellText(v) { return v === null || v === undefined ? '' : String(v); }
-
-/* ============================================================
-   DIAGNOSA
-============================================================ */
-async function runDiagnostics() {
-  refreshDiagUrl();
-
-  // 1) ping
-  const diagPing = document.getElementById('diagPing');
-  diagPing.innerHTML = '2️⃣ Ping backend: <span class="spinner"></span>';
+// ============================================
+// LOAD DATA INPUT URL
+// ============================================
+async function loadInputURL() {
   try {
-    const r = await callAPI('ping');
-    diagPing.innerHTML = '2️⃣ Ping backend: <span class="ok">✅ OK</span> ' +
-      '(server time: ' + r.time + ')';
-  } catch (err) {
-    diagPing.innerHTML = '2️⃣ Ping backend: <span class="bad">❌ ' + err.message + '</span>';
-    document.getElementById('diagA2').innerHTML =
-      '3️⃣ Baca A2: <span class="bad">⏸️ dilewati (ping gagal)</span>';
+    const res = await fetch(APPS_SCRIPT_URL + '?action=getInputURL');
+    const json = await res.json();
+    if (json.success) {
+      inputData = json.data || [];
+      renderInputTable();
+    } else {
+      showStatus('statusInput', 'Gagal memuat: ' + json.message, 'err');
+    }
+  } catch (e) {
+    showStatus('statusInput', 'Error: ' + e.message, 'err');
+  }
+}
+
+function renderInputTable() {
+  const tbody = document.querySelector('#tableInput tbody');
+  document.getElementById('countInput').textContent = inputData.length + ' data';
+  
+  if (inputData.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="3" class="empty">Belum ada data URL di kolom A</td></tr>';
     return;
   }
-
-  // 2) getA2
-  const diagA2 = document.getElementById('diagA2');
-  diagA2.innerHTML = '3️⃣ Baca A2: <span class="spinner"></span>';
-  try {
-    const r = await callAPI('getA2');
-    diagA2.innerHTML = '3️⃣ Baca A2: <span class="ok">✅ OK</span> — ' +
-      'sheet <b>' + r.sheetName + '</b>, nilai: <code>' +
-      (r.value || '(kosong)') + '</code>' +
-      (r.isFormula ? ' (formula: <code>' + r.formula + '</code>)' : '');
-  } catch (err) {
-    diagA2.innerHTML = '3️⃣ Baca A2: <span class="bad">❌ ' + err.message + '</span>';
-  }
+  
+  tbody.innerHTML = inputData.map((item) => {
+    const isEditing = editingRow === item.rowNumber;
+    const cellUrl = isEditing
+      ? `<input type="text" class="edit-input" id="edit-${item.rowNumber}" value="${escapeHtml(item.url)}" />`
+      : escapeHtml(item.url);
+    const btnAksi = isEditing
+      ? `<button class="btn-success btn-sm" onclick="saveEdit(${item.rowNumber})">✔ Simpan</button>
+         <button class="btn-danger btn-sm" onclick="cancelEdit()">✖</button>`
+      : `<button class="btn-warning btn-sm" onclick="startEdit(${item.rowNumber})">✏ Edit</button>`;
+    
+    return `<tr>
+      <td><span class="badge-cell">A${item.rowNumber}</span></td>
+      <td>${cellUrl}</td>
+      <td>${btnAksi}</td>
+    </tr>`;
+  }).join('');
 }
 
-/* ============================================================
-   SEL A2
-============================================================ */
-async function loadA2() {
-  const btn = document.getElementById('btnLoadA2');
+// ============================================
+// SIMPAN URL BARU ke A<next>
+// ============================================
+async function saveURL() {
+  const input = document.getElementById('inputURL');
+  const url = input.value.trim();
+  if (!url) {
+    showStatus('statusInput', 'URL tidak boleh kosong!', 'err');
+    return;
+  }
+  
+  const btn = document.getElementById('btnSave');
   btn.disabled = true;
-  setStatus('a2Status', spinner('Membaca sel A2...'));
+  btn.innerHTML = '<span class="loading"></span>Menyimpan...';
+  
   try {
-    const res = await callAPI('getA2');
-    document.getElementById('a2Input').value = res.value || '';
-    document.getElementById('a2Current').textContent = res.value || '(kosong)';
-    const fw = document.getElementById('a2FormulaWrap');
-    if (res.isFormula) {
-      document.getElementById('a2Formula').textContent = res.formula;
-      fw.style.display = 'inline';
-    } else { fw.style.display = 'none'; }
-
-    setStatus('a2Status',
-      `✅ A2 dimuat dari sheet <b>${res.sheetName}</b>.`, 'ok');
-  } catch (err) {
-    setStatus('a2Status', '❌ Gagal membaca A2: ' + err.message, 'error');
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-async function saveA2() {
-  const btn = document.getElementById('btnSaveA2');
-  const value = document.getElementById('a2Input').value;
-
-  // Konfirmasi kalau A2 berisi formula
-  const fw = document.getElementById('a2FormulaWrap');
-  if (fw.style.display !== 'none') {
-    if (!confirm('A2 berisi FORMULA. Menyimpan akan MENIMPA formula itu dengan nilai teks. Lanjut?')) {
-      return;
-    }
-  }
-
-  btn.disabled = true;
-  setStatus('a2Status', spinner('Menyimpan ke sel A2...'));
-  try {
-    const res = await callAPI('setA2', { value });
-    document.getElementById('a2Current').textContent = res.value || '(kosong)';
-    if (res.isFormula) {
-      document.getElementById('a2Formula').textContent = res.formula;
-      fw.style.display = 'inline';
-    } else { fw.style.display = 'none'; }
-
-    setStatus('a2Status',
-      `✅ A2 berhasil disimpan: <b>${res.value || '(kosong)'}</b>`, 'ok');
-  } catch (err) {
-    setStatus('a2Status', '❌ Gagal menyimpan A2: ' + err.message, 'error');
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-document.getElementById('btnLoadA2').onclick = loadA2;
-document.getElementById('btnSaveA2').onclick = saveA2;
-document.getElementById('a2Input').addEventListener('keydown', e => {
-  if (e.key === 'Enter') { e.preventDefault(); saveA2(); }
-});
-
-/* ============================================================
-   HASIL
-============================================================ */
-let hasilHeaders = [];
-let hasilRows = [];
-let hasilPhoneCol = -1;
-
-function renderHasil() {
-  const thead = document.querySelector('#hasilTable thead');
-  const tbody = document.querySelector('#hasilTable tbody');
-  const empty = document.getElementById('hasilEmpty');
-  thead.innerHTML = ''; tbody.innerHTML = '';
-  document.getElementById('hasilCount').textContent = hasilRows.length + ' baris';
-
-  if (!hasilRows.length) { empty.style.display = 'block'; return; }
-  empty.style.display = 'none';
-
-  const trh = document.createElement('tr');
-  hasilHeaders.forEach((h, ci) => {
-    const th = document.createElement('th');
-    th.textContent = h || ('Kolom ' + (ci + 1));
-    if (ci === hasilPhoneCol) th.classList.add('phone-col-highlight');
-    trh.appendChild(th);
-  });
-  thead.appendChild(trh);
-
-  hasilRows.forEach(row => {
-    const tr = document.createElement('tr');
-    hasilHeaders.forEach((_, ci) => {
-      const td = document.createElement('td');
-      td.textContent = cellText(row[ci]);
-      if (ci === hasilPhoneCol) td.classList.add('phone-col-highlight');
-      tr.appendChild(td);
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'saveInputURL', data: { url } })
     });
-    tbody.appendChild(tr);
-  });
-}
-
-document.getElementById('btnLoadHasil').onclick = async () => {
-  setStatus('hasilStatus', spinner('Membaca spreadsheet & formula...'));
-  try {
-    try { await callAPI('recalcSpreadsheet'); } catch (e) { /* lanjut */ }
-    const res = await callAPI('getHasilData');
-    hasilHeaders = res.headers || [];
-    hasilRows = res.rows || [];
-    hasilPhoneCol = res.phoneCol;
-    renderHasil();
-
-    if (res.phoneCol === -1) {
-      setStatus('hasilStatus',
-        `⚠️ Kolom phone tidak terdeteksi. Header: ${hasilHeaders.join(', ') || '(kosong)'}`,
-        'error');
+    const json = await res.json();
+    if (json.success) {
+      showStatus('statusInput', '✅ ' + json.message + ' (cell A' + json.rowNumber + ')', 'ok');
+      input.value = '';
+      await loadInputURL();
     } else {
-      setStatus('hasilStatus',
-        `✅ ${hasilRows.length} dari ${res.totalRows} baris memiliki <b>${res.phoneColName}</b>.`,
-        'ok');
+      showStatus('statusInput', '❌ ' + json.message, 'err');
     }
-  } catch (err) {
-    setStatus('hasilStatus', '❌ Gagal memuat: ' + err.message, 'error');
+  } catch (e) {
+    showStatus('statusInput', 'Error: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '💾 Simpan';
   }
-};
-
-/* ============================================================
-   DOWNLOAD
-============================================================ */
-function rowsToAOA() {
-  const aoa = [hasilHeaders.slice()];
-  hasilRows.forEach(r => {
-    const out = [];
-    for (let i = 0; i < hasilHeaders.length; i++) out.push(r[i] != null ? r[i] : '');
-    aoa.push(out);
-  });
-  return aoa;
-}
-function escapeCSV(v) {
-  const s = v == null ? '' : String(v);
-  if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
-  return s;
 }
 
-document.getElementById('btnDownloadCSV').onclick = () => {
-  if (!hasilRows.length) { alert('Tidak ada data.'); return; }
-  const aoa = rowsToAOA();
-  const csv = aoa.map(r => r.map(escapeCSV).join(',')).join('\r\n');
-  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'Hasil_PhoneOnly_' + new Date().toISOString().slice(0,10) + '.csv';
-  a.click(); URL.revokeObjectURL(url);
-};
+// ============================================
+// EDIT URL
+// ============================================
+function startEdit(rowNumber) {
+  editingRow = rowNumber;
+  renderInputTable();
+  const inp = document.getElementById('edit-' + rowNumber);
+  if (inp) { inp.focus(); inp.select(); }
+}
 
-document.getElementById('btnDownloadExcel').onclick = () => {
-  if (!hasilRows.length) { alert('Tidak ada data.'); return; }
-  const aoa = rowsToAOA();
-  const esc = s => String(s == null ? '' : s)
-    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-    .replace(/"/g,'&quot;');
-  let xml = '<?xml version="1.0"?>\n<?mso-application progid="Excel.Sheet"?>\n' +
-    '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" ' +
-    'xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">\n' +
-    '<Worksheet ss:Name="Hasil"><Table>\n';
-  aoa.forEach(row => {
-    xml += '<Row>';
-    row.forEach(cell => {
-      xml += '<Cell><Data ss:Type="String">' + esc(cell) + '</Data></Cell>';
+function cancelEdit() {
+  editingRow = null;
+  renderInputTable();
+}
+
+async function saveEdit(rowNumber) {
+  const inp = document.getElementById('edit-' + rowNumber);
+  const url = inp ? inp.value.trim() : '';
+  if (!url) {
+    showStatus('statusInput', 'URL tidak boleh kosong!', 'err');
+    return;
+  }
+  
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'updateInputURL', data: { rowNumber, url } })
     });
-    xml += '</Row>\n';
-  });
-  xml += '</Table></Worksheet></Workbook>';
-  const blob = new Blob([xml], { type: 'application/vnd.ms-excel' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'Hasil_PhoneOnly_' + new Date().toISOString().slice(0,10) + '.xls';
-  a.click(); URL.revokeObjectURL(url);
-};
-
-/* ============================================================
-   START
-============================================================ */
-window.addEventListener('load', async () => {
-  refreshDiagUrl();
-  await runDiagnostics();
-  // Kalau ping OK, langsung muat A2
-  const diagPing = document.getElementById('diagPing');
-  if (diagPing.innerHTML.indexOf('OK') !== -1) {
-    loadA2();
+    const json = await res.json();
+    if (json.success) {
+      showStatus('statusInput', '✅ ' + json.message, 'ok');
+      editingRow = null;
+      await loadInputURL();
+    } else {
+      showStatus('statusInput', '❌ ' + json.message, 'err');
+    }
+  } catch (e) {
+    showStatus('statusInput', 'Error: ' + e.message, 'err');
   }
+}
+
+// ============================================
+// LOAD HASIL PENCARIAN
+// ============================================
+async function loadHasil() {
+  try {
+    const res = await fetch(APPS_SCRIPT_URL + '?action=getHasilPencarian');
+    const json = await res.json();
+    if (json.success) {
+      hasilData = json.data || [];
+      filteredHasil = hasilData.slice();
+      renderHasilTable();
+    } else {
+      showStatus('statusHasil', 'Gagal memuat: ' + json.message, 'err');
+    }
+  } catch (e) {
+    showStatus('statusHasil', 'Error: ' + e.message, 'err');
+  }
+}
+
+function renderHasilTable() {
+  const tbody = document.querySelector('#tableHasil tbody');
+  document.getElementById('countHasil').textContent = filteredHasil.length + ' data';
+  
+  if (filteredHasil.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty">Tidak ada data dengan Phone_Number</td></tr>';
+    return;
+  }
+  
+  tbody.innerHTML = filteredHasil.map((item, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td>${escapeHtml(item.name) || '-'}</td>
+      <td><span class="phone">${escapeHtml(item.phoneNumber)}</span></td>
+      <td>${item.website ? `<a href="${escapeHtml(item.website)}" target="_blank" rel="noopener">${escapeHtml(item.website)}</a>` : '-'}</td>
+      <td>${escapeHtml(item.addressFull) || '-'}</td>
+    </tr>
+  `).join('');
+}
+
+function filterHasil() {
+  const q = document.getElementById('searchHasil').value.toLowerCase().trim();
+  if (!q) {
+    filteredHasil = hasilData.slice();
+  } else {
+    filteredHasil = hasilData.filter(item =>
+      (item.name || '').toLowerCase().includes(q) ||
+      (item.phoneNumber || '').toLowerCase().includes(q) ||
+      (item.website || '').toLowerCase().includes(q) ||
+      (item.addressFull || '').toLowerCase().includes(q)
+    );
+  }
+  renderHasilTable();
+}
+
+// ============================================
+// INIT
+// ============================================
+document.addEventListener('DOMContentLoaded', () => {
+  loadInputURL();
+  loadHasil();
+  
+  // Enter untuk simpan URL
+  document.getElementById('inputURL').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') saveURL();
+  });
 });
 </script>
 </body>
